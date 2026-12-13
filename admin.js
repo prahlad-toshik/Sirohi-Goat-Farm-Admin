@@ -14,9 +14,6 @@ import {
 import {
     collection,
     doc,
-    addDoc,
-    updateDoc,
-    deleteDoc,
     onSnapshot,
     serverTimestamp,
     query,
@@ -35,7 +32,23 @@ let bookings = [];
 let unsubscribeGoats = null;
 let unsubscribeBookings = null;
 
+let goatsLoaded = false;
+let bookingsLoaded = false;
+
 const $ = id => document.getElementById(id);
+
+const GOAT_STATUS = [
+    "Available",
+    "Booked",
+    "Sold"
+];
+
+const BOOKING_STATUS = [
+    "Pending",
+    "Confirmed",
+    "Completed",
+    "Cancelled"
+];
 
 const money = value =>
     new Intl.NumberFormat("en-IN", {
@@ -59,8 +72,15 @@ function requireAdmin() {
     }
 }
 
-function escapeHTML(value) {
+function requireLoaded() {
+    if (!goatsLoaded || !bookingsLoaded) {
+        throw new Error(
+            "Please wait for farm records to load."
+        );
+    }
+}
 
+function escapeHTML(value) {
     return String(value ?? "").replace(
         /[&<>"']/g,
         char => ({
@@ -92,6 +112,65 @@ function safeImageURL(value) {
     }
 }
 
+function validMobile(value) {
+    return /^[6-9]\d{9}$/.test(value);
+}
+
+function validMoney(value) {
+
+    return Number.isFinite(value)
+        && value >= 0
+        && Number.isSafeInteger(
+            Math.round(value * 100)
+        )
+        && Math.abs(
+            value * 100 - Math.round(value * 100)
+        ) < 0.000001;
+}
+
+function roundMoney(value) {
+    return Math.round(value * 100) / 100;
+}
+
+function receivedAmount(booking) {
+
+    return Number(
+        booking.totalReceived
+        ?? booking.advanceAmount
+        ?? 0
+    );
+}
+
+function getBalance(booking) {
+
+    return Math.max(
+        0,
+        roundMoney(
+            Number(booking.goatPrice)
+            - receivedAmount(booking)
+        )
+    );
+}
+
+function getPaymentStatus(booking) {
+
+    if (getBalance(booking) === 0) {
+        return "Paid";
+    }
+
+    if (receivedAmount(booking) > 0) {
+        return "Partially Paid";
+    }
+
+    return "Unpaid";
+}
+
+function isActiveBooking(booking) {
+
+    return ["Pending", "Confirmed"]
+        .includes(booking.status);
+}
+
 
 // ========================================
 // MESSAGE MANAGEMENT
@@ -100,6 +179,8 @@ function safeImageURL(value) {
 function showMessage(id, message, error = false) {
 
     const element = $(id);
+
+    if (!element) return;
 
     element.textContent = message;
 
@@ -140,13 +221,9 @@ $("loginForm").addEventListener(
 
                 await signOut(auth);
 
-                showMessage(
-                    "loginError",
-                    "Unauthorized admin account.",
-                    true
+                throw new Error(
+                    "Unauthorized admin account."
                 );
-
-                return;
             }
 
             $("loginForm").reset();
@@ -157,19 +234,16 @@ $("loginForm").addEventListener(
 
             showMessage(
                 "loginError",
-                "Login failed. Check email and password.",
+                "Login failed or access denied.",
                 true
             );
 
         } finally {
 
             $("loginBtn").disabled = false;
-
-            $("loginBtn").textContent =
-                "Secure Login";
+            $("loginBtn").textContent = "Secure Login";
 
         }
-
     }
 );
 
@@ -182,22 +256,22 @@ onAuthStateChanged(auth, async user => {
 
     stopListeners();
 
+    goatsLoaded = false;
+    bookingsLoaded = false;
+
     if (user && user.uid === ADMIN_UID) {
 
         $("loginSection").hidden = true;
-
         $("dashboardSection").hidden = false;
 
         showPage("dashboardPage");
 
         loadGoats();
-
         loadBookings();
 
     } else {
 
         $("dashboardSection").hidden = true;
-
         $("loginSection").hidden = false;
 
         goats = [];
@@ -211,6 +285,7 @@ onAuthStateChanged(auth, async user => {
         );
 
         $("bookingForm").reset();
+
         resetGoatForm();
         updateDashboard();
 
@@ -225,11 +300,8 @@ onAuthStateChanged(auth, async user => {
                 "Access denied.",
                 true
             );
-
         }
-
     }
-
 });
 
 
@@ -252,30 +324,28 @@ $("logoutBtn").addEventListener(
                 error.message,
                 true
             );
-
         }
-
     }
 );
+
+
+// ========================================
+// STOP FIREBASE LISTENERS
+// ========================================
 
 function stopListeners() {
 
     if (unsubscribeGoats) {
 
         unsubscribeGoats();
-
         unsubscribeGoats = null;
-
     }
 
     if (unsubscribeBookings) {
 
         unsubscribeBookings();
-
         unsubscribeBookings = null;
-
     }
-
 }
 
 
@@ -303,7 +373,6 @@ function showPage(pageId) {
             );
 
         });
-
 }
 
 document.querySelectorAll("[data-page]")
@@ -313,7 +382,11 @@ document.querySelectorAll("[data-page]")
 
             if (!isAdmin()) return;
 
-            if (button.dataset.page === "addGoatPage") {
+            showMessage("appMessage", "");
+
+            if (
+                button.dataset.page === "addGoatPage"
+            ) {
 
                 resetGoatForm();
 
@@ -322,12 +395,11 @@ document.querySelectorAll("[data-page]")
             showPage(button.dataset.page);
 
         });
-
     });
 
 
 // ========================================
-// LOAD GOATS IN REAL TIME
+// LOAD GOATS
 // ========================================
 
 function loadGoats() {
@@ -338,7 +410,9 @@ function loadGoats() {
     );
 
     unsubscribeGoats = onSnapshot(
+
         goatQuery,
+
         snapshot => {
 
             goats = snapshot.docs.map(item => ({
@@ -348,29 +422,30 @@ function loadGoats() {
 
             }));
 
+            goatsLoaded = true;
+
             updateDashboard();
-
             renderGoats();
-
             updateBookingDropdown();
 
         },
+
         error => {
+
+            goatsLoaded = false;
 
             showMessage(
                 "appMessage",
                 error.message,
                 true
             );
-
         }
     );
-
 }
 
 
 // ========================================
-// DASHBOARD STATISTICS
+// DASHBOARD
 // ========================================
 
 function updateDashboard() {
@@ -401,14 +476,15 @@ function updateDashboard() {
         ).length;
 
     const stockValue = available.reduce(
+
         (total, goat) =>
             total + (Number(goat.price) || 0),
+
         0
     );
 
     $("stockValue").textContent =
         money(stockValue);
-
 }
 
 
@@ -433,7 +509,7 @@ $("genderFilter").addEventListener(
 
 
 // ========================================
-// RENDER GOAT COLLECTION
+// DISPLAY GOATS
 // ========================================
 
 function renderGoats() {
@@ -441,11 +517,8 @@ function renderGoats() {
     const search =
         $("searchGoat").value.toLowerCase().trim();
 
-    const status =
-        $("statusFilter").value;
-
-    const gender =
-        $("genderFilter").value;
+    const status = $("statusFilter").value;
+    const gender = $("genderFilter").value;
 
     const filtered = goats.filter(goat => {
 
@@ -458,9 +531,7 @@ function renderGoats() {
             && (!status || goat.status === status)
 
             && (!gender || goat.gender === gender)
-
         );
-
     });
 
     const container = $("goatList");
@@ -471,12 +542,19 @@ function renderGoats() {
             "<p>No goats found.</p>";
 
         return;
-
     }
 
     container.innerHTML = filtered.map(goat => {
 
         const image = safeImageURL(goat.imageUrl);
+
+        const color = {
+
+            Available: "#15803d",
+            Booked: "#d97706",
+            Sold: "#dc2626"
+
+        }[goat.status] || "#475569";
 
         return `
 
@@ -488,18 +566,27 @@ function renderGoats() {
                     src="${escapeHTML(image)}"
                     alt="${escapeHTML(goat.name)}"
                     loading="lazy"
-                    style="width:100%;height:220px;object-fit:cover;"
+                    style="
+                        width:100%;
+                        height:220px;
+                        object-fit:cover;
+                    "
                 >
 
             ` : `
 
-                <div style="font-size:65px;text-align:center;padding:30px;">
+                <div style="
+                    font-size:65px;
+                    text-align:center;
+                    padding:30px;
+                ">
                     🐐
                 </div>
 
             `}
 
-            <div class="goat-details">
+            <div class="goat-details"
+                 style="padding:18px;">
 
                 <h2>
                     ${escapeHTML(goat.name)}
@@ -528,7 +615,7 @@ function renderGoats() {
 
                 <p>
                     Status:
-                    <strong>
+                    <strong style="color:${color}">
                         ${escapeHTML(goat.status)}
                     </strong>
                 </p>
@@ -562,12 +649,11 @@ function renderGoats() {
         `;
 
     }).join("");
-
 }
 
 
 // ========================================
-// GOAT ACTION BUTTONS
+// GOAT ACTIONS
 // ========================================
 
 $("goatList").addEventListener(
@@ -593,7 +679,6 @@ $("goatList").addEventListener(
             deleteGoat(id);
 
         }
-
     }
 );
 
@@ -611,24 +696,26 @@ $("goatForm").addEventListener(
         const button = $("saveGoatBtn");
 
         button.disabled = true;
-
         button.textContent = "Saving...";
 
         try {
 
             requireAdmin();
+            requireLoaded();
 
             const id = $("goatId").value;
 
             const imageUrl =
                 $("imageUrl").value.trim();
 
-            if (imageUrl && !safeImageURL(imageUrl)) {
+            if (
+                imageUrl
+                && !safeImageURL(imageUrl)
+            ) {
 
                 throw new Error(
-                    "Please enter a valid HTTPS image URL."
+                    "Enter a valid HTTPS image URL."
                 );
-
             }
 
             const goat = {
@@ -647,7 +734,7 @@ $("goatForm").addEventListener(
 
                 status: $("status").value,
 
-                imageUrl: imageUrl,
+                imageUrl,
 
                 description:
                     $("description").value.trim(),
@@ -655,7 +742,6 @@ $("goatForm").addEventListener(
                 featured: $("featured").checked,
 
                 updatedAt: serverTimestamp()
-
             };
 
             if (!goat.name) {
@@ -663,42 +749,132 @@ $("goatForm").addEventListener(
                 throw new Error(
                     "Goat name is required."
                 );
+            }
 
+            if (!GOAT_STATUS.includes(goat.status)) {
+
+                throw new Error(
+                    "Invalid goat status."
+                );
             }
 
             if (
-                !Number.isInteger(goat.age)
+
+                $("age").value === ""
+
+                || $("weight").value === ""
+
+                || $("price").value === ""
+
+                || !Number.isInteger(goat.age)
+
                 || goat.age < 0
+
                 || !Number.isFinite(goat.weight)
+
                 || goat.weight <= 0
-                || !Number.isFinite(goat.price)
-                || goat.price < 0
+
+                || !validMoney(goat.price)
+
             ) {
 
                 throw new Error(
                     "Invalid age, weight or price."
                 );
-
             }
 
-            if (id) {
+            const goatRef = id
 
-                await updateDoc(
-                    doc(db, COLLECTIONS.GOATS, id),
-                    goat
+                ? doc(db, COLLECTIONS.GOATS, id)
+
+                : doc(
+                    collection(db, COLLECTIONS.GOATS)
                 );
 
-            } else {
+            await runTransaction(
+                db,
+                async transaction => {
 
-                await addDoc(
-                    collection(db, COLLECTIONS.GOATS),
-                    {
-                        ...goat,
-                        createdAt: serverTimestamp()
+                    if (id) {
+
+                        const snapshot =
+                            await transaction.get(goatRef);
+
+                        if (!snapshot.exists()) {
+
+                            throw new Error(
+                                "Goat not found."
+                            );
+                        }
+
+                        const existing = snapshot.data();
+
+                        const activeBooking =
+                            bookings.some(booking =>
+
+                                booking.goatId === id
+
+                                && isActiveBooking(booking)
+                            );
+
+                        if (
+
+                            existing.activeBookingId
+
+                            || activeBooking
+
+                            || existing.status === "Booked"
+
+                            || existing.status === "Sold"
+
+                        ) {
+
+                            if (
+                                goat.status !== existing.status
+                            ) {
+
+                                throw new Error(
+                                    "Change this goat status through Booking Management."
+                                );
+                            }
+
+                        } else if (
+                            goat.status !== "Available"
+                        ) {
+
+                            throw new Error(
+                                "Use Booking Management to reserve or sell a goat."
+                            );
+                        }
+
+                        transaction.update(
+                            goatRef,
+                            goat
+                        );
+
+                    } else {
+
+                        if (goat.status !== "Available") {
+
+                            throw new Error(
+                                "New goats must be Available."
+                            );
+                        }
+
+                        transaction.set(goatRef, {
+
+                            ...goat,
+
+                            activeBookingId: null,
+
+                            bookingCount: 0,
+
+                            createdAt: serverTimestamp()
+
+                        });
                     }
-                );
-
-            }
+                }
+            );
 
             resetGoatForm();
 
@@ -720,11 +896,9 @@ $("goatForm").addEventListener(
         } finally {
 
             button.disabled = false;
-
             button.textContent = "Save Goat";
 
         }
-
     }
 );
 
@@ -767,6 +941,8 @@ function editGoat(id) {
     $("featured").checked =
         goat.featured === true;
 
+    $("status").disabled = true;
+
     $("formTitle").textContent =
         "Edit Goat Details";
 
@@ -778,7 +954,6 @@ function editGoat(id) {
         top: 0,
         behavior: "smooth"
     });
-
 }
 
 
@@ -788,32 +963,66 @@ function editGoat(id) {
 
 async function deleteGoat(id) {
 
-    if (!isAdmin()) return;
-
-    const hasBooking = bookings.some(
-        booking => booking.goatId === id
-    );
-
-    if (hasBooking) {
-
-        alert(
-            "This goat has booking records. Keep it for booking history."
-        );
-
-        return;
-
-    }
-
-    if (!confirm(
-        "Are you sure you want to delete this goat?"
-    )) return;
-
     try {
 
         requireAdmin();
+        requireLoaded();
 
-        await deleteDoc(
-            doc(db, COLLECTIONS.GOATS, id)
+        const hasBooking = bookings.some(
+            booking => booking.goatId === id
+        );
+
+        if (hasBooking) {
+
+            throw new Error(
+                "This goat has booking history and cannot be deleted."
+            );
+        }
+
+        if (!confirm(
+            "Are you sure you want to delete this goat?"
+        )) return;
+
+        const goatRef = doc(
+            db,
+            COLLECTIONS.GOATS,
+            id
+        );
+
+        await runTransaction(
+            db,
+            async transaction => {
+
+                const snapshot =
+                    await transaction.get(goatRef);
+
+                if (!snapshot.exists()) {
+
+                    throw new Error(
+                        "Goat not found."
+                    );
+                }
+
+                const goat = snapshot.data();
+
+                if (
+
+                    goat.activeBookingId
+
+                    || Number(goat.bookingCount || 0) > 0
+
+                    || goat.status !== "Available"
+
+                ) {
+
+                    throw new Error(
+                        "Goat has booking history or is not available."
+                    );
+                }
+
+                transaction.delete(goatRef);
+
+            }
         );
 
         showMessage(
@@ -828,9 +1037,7 @@ async function deleteGoat(id) {
             error.message,
             true
         );
-
     }
-
 }
 
 
@@ -846,11 +1053,14 @@ function resetGoatForm() {
 
     $("description").value = "";
 
+    $("status").value = "Available";
+
+    $("status").disabled = true;
+
     $("formTitle").textContent =
         "Add New Goat";
 
     showMessage("formMessage", "");
-
 }
 
 $("resetGoatBtn").addEventListener(
@@ -860,7 +1070,7 @@ $("resetGoatBtn").addEventListener(
 
 
 // ========================================
-// BOOKING GOAT DROPDOWN
+// BOOKING DROPDOWN
 // ========================================
 
 function updateBookingDropdown() {
@@ -873,21 +1083,31 @@ function updateBookingDropdown() {
         new Option("Select Goat", "")
     );
 
-    goats.filter(
-        goat => goat.status === "Available"
+    goats.filter(goat =>
+
+        goat.status === "Available"
+
+        && !goat.activeBookingId
+
     ).forEach(goat => {
 
         select.add(
+
             new Option(
+
                 `${goat.name} - ${money(goat.price)}`,
+
                 goat.id
             )
         );
-
     });
 
-    select.value = selected;
+    select.value = Array.from(select.options)
+        .some(option => option.value === selected)
 
+        ? selected
+
+        : "";
 }
 
 
@@ -907,10 +1127,12 @@ $("bookingForm").addEventListener(
             );
 
         button.disabled = true;
+        button.textContent = "Saving...";
 
         try {
 
             requireAdmin();
+            requireLoaded();
 
             const goatId = $("bookingGoat").value;
 
@@ -926,25 +1148,51 @@ $("bookingForm").addEventListener(
             const amount =
                 Number($("bookingAmount").value);
 
-            const status = $("bookingStatus").value;
+            const status =
+                $("bookingStatus").value;
 
-            if (!customerName || !customerPhone) {
+            if (!goatId) {
 
                 throw new Error(
-                    "Customer name and phone are required."
+                    "Please select a goat."
                 );
-
             }
 
-            if (
-                !Number.isFinite(amount)
-                || amount < 0
-            ) {
+            if (!customerName) {
+
+                throw new Error(
+                    "Customer name is required."
+                );
+            }
+
+            if (!validMobile(customerPhone)) {
+
+                throw new Error(
+                    "Enter a valid 10-digit Indian mobile number."
+                );
+            }
+
+            if (!customerLocation) {
+
+                throw new Error(
+                    "Customer location is required."
+                );
+            }
+
+            if (!validMoney(amount)) {
 
                 throw new Error(
                     "Invalid advance amount."
                 );
+            }
 
+            if (
+                !["Pending", "Confirmed"].includes(status)
+            ) {
+
+                throw new Error(
+                    "New bookings must be Pending or Confirmed."
+                );
             }
 
             const goatRef = doc(
@@ -957,72 +1205,117 @@ $("bookingForm").addEventListener(
                 collection(db, COLLECTIONS.BOOKINGS)
             );
 
-            await runTransaction(db, async transaction => {
+            await runTransaction(
+                db,
+                async transaction => {
 
-                const goatSnapshot =
-                    await transaction.get(goatRef);
+                    const goatSnapshot =
+                        await transaction.get(goatRef);
 
-                if (
-                    !goatSnapshot.exists()
-                    || goatSnapshot.data().status !== "Available"
-                ) {
+                    if (!goatSnapshot.exists()) {
 
-                    throw new Error(
-                        "This goat is no longer available."
-                    );
+                        throw new Error(
+                            "Goat not found."
+                        );
+                    }
 
+                    const goat = goatSnapshot.data();
+
+                    if (
+
+                        goat.status !== "Available"
+
+                        || goat.activeBookingId
+
+                    ) {
+
+                        throw new Error(
+                            "This goat is no longer available."
+                        );
+                    }
+
+                    const price = Number(goat.price);
+
+                    if (!validMoney(price)) {
+
+                        throw new Error(
+                            "Invalid goat price."
+                        );
+                    }
+
+                    if (amount > price) {
+
+                        throw new Error(
+                            "Advance cannot exceed goat price."
+                        );
+                    }
+
+                    const balance =
+                        roundMoney(price - amount);
+
+                    transaction.set(bookingRef, {
+
+                        customerName,
+
+                        customerPhone,
+
+                        customerLocation,
+
+                        goatId,
+
+                        goatName: goat.name,
+
+                        goatPrice: price,
+
+                        advanceAmount: amount,
+
+                        totalReceived: amount,
+
+                        balanceAmount: balance,
+
+                        paymentStatus:
+
+                            balance === 0
+
+                                ? "Paid"
+
+                                : amount > 0
+
+                                    ? "Partially Paid"
+
+                                    : "Unpaid",
+
+                        payments: amount > 0 ? [
+
+                            {
+                                amount,
+                                type: "Advance",
+                                date: new Date().toISOString()
+                            }
+
+                        ] : [],
+
+                        status,
+
+                        createdAt: serverTimestamp(),
+
+                        updatedAt: serverTimestamp()
+                    });
+
+                    transaction.update(goatRef, {
+
+                        status: "Booked",
+
+                        activeBookingId: bookingRef.id,
+
+                        bookingCount:
+                            Number(goat.bookingCount || 0) + 1,
+
+                        updatedAt: serverTimestamp()
+
+                    });
                 }
-
-                const goat = goatSnapshot.data();
-
-                if (amount > Number(goat.price)) {
-
-                    throw new Error(
-                        "Advance cannot exceed goat price."
-                    );
-
-                }
-
-                transaction.set(bookingRef, {
-
-                    customerName,
-
-                    customerPhone,
-
-                    customerLocation,
-
-                    goatId,
-
-                    goatName: goat.name,
-
-                    goatPrice: goat.price,
-
-                    advanceAmount: amount,
-
-                    status,
-
-                    createdAt: serverTimestamp(),
-
-                    updatedAt: serverTimestamp()
-
-                });
-
-                const goatStatus =
-                    status === "Completed"
-                        ? "Sold"
-                        : status === "Cancelled"
-                            ? "Available"
-                            : "Booked";
-
-                transaction.update(goatRef, {
-
-                    status: goatStatus,
-
-                    updatedAt: serverTimestamp()
-
-                });
-
-            });
+            );
 
             $("bookingForm").reset();
 
@@ -1042,9 +1335,9 @@ $("bookingForm").addEventListener(
         } finally {
 
             button.disabled = false;
+            button.textContent = "Save Booking";
 
         }
-
     }
 );
 
@@ -1056,12 +1349,16 @@ $("bookingForm").addEventListener(
 function loadBookings() {
 
     const bookingQuery = query(
+
         collection(db, COLLECTIONS.BOOKINGS),
+
         orderBy("createdAt", "desc")
     );
 
     unsubscribeBookings = onSnapshot(
+
         bookingQuery,
+
         snapshot => {
 
             bookings = snapshot.docs.map(item => ({
@@ -1072,20 +1369,23 @@ function loadBookings() {
 
             }));
 
+            bookingsLoaded = true;
+
             renderBookings();
 
         },
+
         error => {
+
+            bookingsLoaded = false;
 
             showMessage(
                 "appMessage",
                 error.message,
                 true
             );
-
         }
     );
-
 }
 
 
@@ -1103,7 +1403,6 @@ function renderBookings() {
             "<p>No bookings available.</p>";
 
         return;
-
     }
 
     container.innerHTML = bookings.map(booking => {
@@ -1113,9 +1412,24 @@ function renderBookings() {
                 .toLocaleDateString("en-IN")
             ?? "Pending";
 
-        const balance =
-            Number(booking.goatPrice || 0)
-            - Number(booking.advanceAmount || 0);
+        const received = receivedAmount(booking);
+
+        const balance = getBalance(booking);
+
+        const paymentStatus =
+            getPaymentStatus(booking);
+
+        const paymentColor = {
+
+            Paid: "#15803d",
+
+            "Partially Paid": "#d97706",
+
+            Unpaid: "#dc2626"
+
+        }[paymentStatus];
+
+        const active = isActiveBooking(booking);
 
         return `
 
@@ -1143,50 +1457,96 @@ function renderBookings() {
             </p>
 
             <p>
-                Total: ${money(booking.goatPrice)}
+                Total Amount:
+                <strong>${money(booking.goatPrice)}</strong>
             </p>
 
             <p>
-                Advance: ${money(booking.advanceAmount)}
+                Advance:
+                ${money(booking.advanceAmount)}
             </p>
 
             <p>
-                Balance: ${money(balance)}
+                Total Received:
+                <strong style="color:#15803d;">
+                    ${money(received)}
+                </strong>
             </p>
 
             <p>
-                Status:
+                Remaining Balance:
+                <strong style="color:#dc2626;">
+                    ${money(balance)}
+                </strong>
+            </p>
+
+            <p>
+                Payment Status:
+                <strong style="color:${paymentColor};">
+                    ${paymentStatus}
+                </strong>
+            </p>
+
+            <p>
+                Booking Status:
                 <strong>
                     ${escapeHTML(booking.status)}
                 </strong>
             </p>
+
+            ${booking.status === "Cancelled"
+                && received > 0 ? `
+
+                <p style="color:#dc2626;">
+                    Refund or advance settlement requires
+                    manual reconciliation.
+                </p>
+
+            ` : ""}
 
             <div class="form-actions">
 
                 ${booking.status === "Pending" ? `
 
                     <button
+                        type="button"
                         data-booking="${escapeHTML(booking.id)}"
                         data-status="Confirmed">
-                        Confirm
+                        ✔ Confirm
                     </button>
 
                 ` : ""}
 
-                ${["Pending", "Confirmed"].includes(
-                    booking.status
-                ) ? `
+                ${booking.status !== "Cancelled"
+                    && balance > 0 ? `
 
                     <button
+                        type="button"
                         data-booking="${escapeHTML(booking.id)}"
-                        data-status="Completed">
-                        Complete
+                        data-status="Payment">
+                        💰 Add Payment
                     </button>
 
+                ` : ""}
+
+                ${active && balance === 0 ? `
+
                     <button
+                        type="button"
+                        data-booking="${escapeHTML(booking.id)}"
+                        data-status="Completed">
+                        ✔ Complete
+                    </button>
+
+                ` : ""}
+
+                ${active ? `
+
+                    <button
+                        type="button"
                         data-booking="${escapeHTML(booking.id)}"
                         data-status="Cancelled">
-                        Cancel
+                        ✖ Cancel
                     </button>
 
                 ` : ""}
@@ -1198,12 +1558,11 @@ function renderBookings() {
         `;
 
     }).join("");
-
 }
 
 
 // ========================================
-// BOOKING STATUS ACTIONS
+// BOOKING ACTION BUTTONS
 // ========================================
 
 $("bookingList").addEventListener(
@@ -1216,20 +1575,30 @@ $("bookingList").addEventListener(
 
         if (!button || !isAdmin()) return;
 
+        const id = button.dataset.booking;
         const status = button.dataset.status;
-
-        if (!confirm(
-            `Change booking status to ${status}?`
-        )) return;
 
         button.disabled = true;
 
         try {
 
-            await updateBookingStatus(
-                button.dataset.booking,
-                status
-            );
+            requireAdmin();
+
+            if (status === "Payment") {
+
+                await addPayment(id);
+
+            } else {
+
+                if (!confirm(
+                    `Change booking status to ${status}?`
+                )) return;
+
+                await updateBookingStatus(
+                    id,
+                    status
+                );
+            }
 
         } catch (error) {
 
@@ -1244,18 +1613,49 @@ $("bookingList").addEventListener(
             button.disabled = false;
 
         }
-
     }
 );
 
 
 // ========================================
-// UPDATE BOOKING AND GOAT STATUS
+// ADD ADDITIONAL PAYMENT
 // ========================================
 
-async function updateBookingStatus(id, status) {
+async function addPayment(id) {
 
     requireAdmin();
+
+    const booking = bookings.find(
+        item => item.id === id
+    );
+
+    if (!booking) {
+
+        throw new Error(
+            "Booking not found."
+        );
+    }
+
+    const input = prompt(
+
+        `Remaining balance: ${money(getBalance(booking))}\nEnter received payment amount:`
+
+    );
+
+    if (input === null) return;
+
+    const amount = Number(input);
+
+    if (!validMoney(amount) || amount <= 0) {
+
+        throw new Error(
+            "Enter a valid payment amount."
+        );
+    }
+
+    if (!confirm(
+        `Record payment of ${money(amount)}?`
+    )) return;
 
     const bookingRef = doc(
         db,
@@ -1263,90 +1663,311 @@ async function updateBookingStatus(id, status) {
         id
     );
 
-    await runTransaction(db, async transaction => {
+    const paymentEntry = {
 
-        const bookingSnapshot =
-            await transaction.get(bookingRef);
+        amount,
 
-        if (!bookingSnapshot.exists()) {
+        type: "Additional Payment",
 
-            throw new Error("Booking not found.");
+        date: new Date().toISOString()
+    };
 
-        }
+    await runTransaction(
+        db,
+        async transaction => {
 
-        const booking = bookingSnapshot.data();
+            const snapshot =
+                await transaction.get(bookingRef);
 
-        const allowed = {
+            if (!snapshot.exists()) {
 
-            Pending: [
-                "Confirmed",
-                "Completed",
-                "Cancelled"
-            ],
+                throw new Error(
+                    "Booking not found."
+                );
+            }
 
-            Confirmed: [
-                "Completed",
-                "Cancelled"
-            ]
+            const current = snapshot.data();
 
-        };
+            if (current.status === "Cancelled") {
 
-        if (!allowed[booking.status]?.includes(status)) {
+                throw new Error(
+                    "Cannot add payment to a cancelled booking."
+                );
+            }
 
-            throw new Error(
-                "Invalid booking status change."
+            const balance = getBalance(current);
+
+            if (amount > balance) {
+
+                throw new Error(
+                    "Payment cannot exceed remaining balance."
+                );
+            }
+
+            const totalReceived = roundMoney(
+
+                receivedAmount(current) + amount
+
             );
 
-        }
+            const remaining = roundMoney(
 
-        const goatRef = doc(
-            db,
-            COLLECTIONS.GOATS,
-            booking.goatId
+                Number(current.goatPrice) - totalReceived
+
+            );
+
+            const payments =
+                Array.isArray(current.payments)
+
+                    ? [...current.payments]
+
+                    : [];
+
+            if (
+                !Array.isArray(current.payments)
+                && Number(current.advanceAmount) > 0
+            ) {
+
+                payments.push({
+
+                    amount: Number(current.advanceAmount),
+
+                    type: "Original Advance",
+
+                    date:
+                        current.createdAt?.toDate()
+                            .toISOString() ?? null
+
+                });
+            }
+
+            payments.push(paymentEntry);
+
+            transaction.update(bookingRef, {
+
+                totalReceived,
+
+                balanceAmount: remaining,
+
+                paymentStatus:
+
+                    remaining === 0
+
+                        ? "Paid"
+
+                        : "Partially Paid",
+
+                payments,
+
+                updatedAt: serverTimestamp()
+
+            });
+        }
+    );
+
+    showMessage(
+        "appMessage",
+        "Payment recorded successfully."
+    );
+}
+
+
+// ========================================
+// UPDATE BOOKING STATUS
+// ========================================
+
+async function updateBookingStatus(id, status) {
+
+    requireAdmin();
+    requireLoaded();
+
+    if (!BOOKING_STATUS.includes(status)) {
+
+        throw new Error(
+            "Invalid booking status."
         );
+    }
 
-        const goatSnapshot =
-            await transaction.get(goatRef);
+    const bookingRef = doc(
+        db,
+        COLLECTIONS.BOOKINGS,
+        id
+    );
 
-        if (
-            !goatSnapshot.exists()
-            || goatSnapshot.data().status !== "Booked"
-        ) {
+    await runTransaction(
+        db,
+        async transaction => {
 
-            throw new Error(
-                "Goat status has changed. Check the goat record."
+            const bookingSnapshot =
+                await transaction.get(bookingRef);
+
+            if (!bookingSnapshot.exists()) {
+
+                throw new Error(
+                    "Booking not found."
+                );
+            }
+
+            const booking = bookingSnapshot.data();
+
+            const allowed = {
+
+                Pending: [
+
+                    "Confirmed",
+
+                    "Completed",
+
+                    "Cancelled"
+
+                ],
+
+                Confirmed: [
+
+                    "Completed",
+
+                    "Cancelled"
+
+                ]
+            };
+
+            if (
+                !allowed[booking.status]?.includes(status)
+            ) {
+
+                throw new Error(
+                    "Invalid booking status change."
+                );
+            }
+
+            if (
+
+                status === "Completed"
+
+                && getBalance(booking) > 0
+
+            ) {
+
+                throw new Error(
+                    "Collect the remaining payment before completing the booking."
+                );
+            }
+
+            const goatRef = doc(
+
+                db,
+
+                COLLECTIONS.GOATS,
+
+                booking.goatId
             );
 
+            const goatSnapshot =
+                await transaction.get(goatRef);
+
+            if (!goatSnapshot.exists()) {
+
+                throw new Error(
+                    "Goat record not found."
+                );
+            }
+
+            const goat = goatSnapshot.data();
+
+            if (goat.status !== "Booked") {
+
+                throw new Error(
+                    "Goat is not currently booked."
+                );
+            }
+
+            if (
+
+                goat.activeBookingId
+
+                && goat.activeBookingId !== id
+
+            ) {
+
+                throw new Error(
+                    "Goat belongs to another booking."
+                );
+            }
+
+            // Compatibility with old booking records.
+
+            if (!goat.activeBookingId) {
+
+                const activeBookings = bookings.filter(
+
+                    item =>
+
+                        item.goatId === booking.goatId
+
+                        && isActiveBooking(item)
+
+                );
+
+                if (
+
+                    activeBookings.length !== 1
+
+                    || activeBookings[0].id !== id
+
+                ) {
+
+                    throw new Error(
+                        "Legacy booking conflict. Review existing booking records."
+                    );
+                }
+            }
+
+            const goatStatus =
+
+                status === "Completed"
+
+                    ? "Sold"
+
+                    : status === "Cancelled"
+
+                        ? "Available"
+
+                        : "Booked";
+
+            transaction.update(bookingRef, {
+
+                status,
+
+                updatedAt: serverTimestamp()
+
+            });
+
+            transaction.update(goatRef, {
+
+                status: goatStatus,
+
+                activeBookingId:
+
+                    goatStatus === "Booked"
+
+                        ? id
+
+                        : null,
+
+                bookingCount:
+                    Math.max(
+                        1,
+                        Number(goat.bookingCount || 0)
+                    ),
+
+                updatedAt: serverTimestamp()
+
+            });
         }
-
-        const goatStatus =
-            status === "Completed"
-                ? "Sold"
-                : status === "Cancelled"
-                    ? "Available"
-                    : "Booked";
-
-        transaction.update(bookingRef, {
-
-            status,
-
-            updatedAt: serverTimestamp()
-
-        });
-
-        transaction.update(goatRef, {
-
-            status: goatStatus,
-
-            updatedAt: serverTimestamp()
-
-        });
-
-    });
+    );
 
     showMessage(
         "appMessage",
         "Booking status updated successfully."
     );
-
 }
