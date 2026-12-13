@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Sirohi Goat Farm | Admin Panel</title>
+
+    <link rel="stylesheet" href="./style.css">
+</head>
+
+<body>
+
+<!-- ADMIN LOGIN -->
+
+<section id="loginSection" class="login-section">
+
+    <div class="login-card">
+
+        <div class="brand-icon">🐐</div>
+
+        <h1>Sirohi Goat Farm</h1>
+
+        <p>Breeding Setup & Management</p>
+
+        <h2>Admin Login</h2>
+
+        <form id="loginForm">
+
+            <label for="email">Email Address</label>
+
+            <input type="email"
+                   id="email"
+                   placeholder="Enter admin email"
+                   autocomplete="username"
+                   required>
+
+            <label for="password">Password</label>
+
+            <input type="password"
+                   id="password"
+                   placeholder="Enter password"
+                   autocomplete="current-password"
+                   required>
+
+            <button type="submit" id="loginBtn">
+                Secure Login
+            </button>
+
+        </form>
+
+        <p id="loginError" role="alert"></p>
+
+        <div class="login-footer">
+            Authorized Admin Access Only
+        </div>
+
+    </div>
+
+</section>
+
+
+<!-- ADMIN DASHBOARD -->
+
+<section id="dashboardSection" hidden>
+
+    <header class="top-header">
+
+        <div class="brand">
+
+            <span class="brand-icon">🐐</span>
+
+            <div>
+                <h2>Sirohi Goat Farm</h2>
+                <small>Admin Management Panel</small>
+            </div>
+
+        </div>
+
+        <button id="logoutBtn" type="button">
+            Logout
+        </button>
+
+    </header>
+
+
+    <!-- NAVIGATION -->
+
+    <nav class="navigation">
+
+        <button type="button" data-page="dashboardPage">
+            📊 Dashboard
+        </button>
+
+        <button type="button" data-page="goatsPage">
+            🐐 Manage Goats
+        </button>
+
+        <button type="button" data-page="addGoatPage">
+            ➕ Add Goat
+        </button>
+
+        <button type="button" data-page="bookingsPage">
+            📋 Bookings
+        </button>
+
+    </nav>
+
+
+    <main class="main-container">
+
+        <p id="appMessage" role="status"></p>
+
+        <!-- DASHBOARD PAGE -->
+
+        <section id="dashboardPage" class="page">
+
+            <h1>Dashboard Overview</h1>
+
+            <p>Welcome to your farm management system.</p>
+
+            <div class="stats-grid">
+
+                <div class="stat-card total">
+                    <span>🐐 Total Goats</span>
+                    <h2 id="totalGoats">0</h2>
+                </div>
+
+                <div class="stat-card available">
+                    <span>🟢 Available</span>
+                    <h2 id="availableGoats">0</h2>
+                </div>
+
+                <div class="stat-card booked">
+                    <span>🟠 Booked</span>
+                    <h2 id="bookedGoats">0</h2>
+                </div>
+
+                <div class="stat-card sold">
+                    <span>🔴 Sold</span>
+                    <h2 id="soldGoats">0</h2>
+                </div>
+
+                <div class="stat-card featured">
+                    <span>⭐ Featured</span>
+                    <h2 id="featuredGoats">0</h2>
+                </div>
+
+                <div class="stat-card value">
+                    <span>💰 Available Stock Value</span>
+                    <h2 id="stockValue">₹0</h2>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- MANAGE GOATS PAGE -->
+
+        <section id="goatsPage" class="page" hidden>
+
+            <h1>Manage Goat Collection</h1>
+
+            <div class="filter-container">
+
+                <input type="search"
+                       id="searchGoat"
+                       placeholder="Search goat name...">
+
+                <select id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="Available">Available</option>
+                    <option value="Booked">Booked</option>
+                    <option value="Sold">Sold</option>
+                </select>
+
+                <select id="genderFilter">
+                    <option value="">All Gender</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                </select>
+
+            </div>
+
+            <div id="goatList" class="goat-grid">
+
+                <p>Loading goat records...</p>
+
+            </div>
+
+        </section>
+
+
+        <!-- ADD / EDIT GOAT PAGE -->
+
+        <section id="addGoatPage" class="page" hidden>
+
+            <h1 id="formTitle">Add New Goat</h1>
+
+            <form id="goatForm" class="goat-form">
+
+                <input type="hidden" id="goatId">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label for="name">Goat Name</label>
+                        <input type="text"
+                               id="name"
+                               maxlength="100"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="breed">Breed</label>
+
+                        <select id="breed" required>
+                            <option value="Sirohi">Sirohi</option>
+                            <option value="Sojat">Sojat</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="gender">Gender</label>
+
+                        <select id="gender" required>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="age">Age (Months)</label>
+
+                        <input type="number"
+                               id="age"
+                               min="0"
+                               step="1"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="weight">Weight (KG)</label>
+
+                        <input type="number"
+                               id="weight"
+                               min="0.1"
+                               step="0.1"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="price">Price (₹)</label>
+
+                        <input type="number"
+                               id="price"
+                               min="0"
+                               step="1"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="status">Availability</label>
+
+                        <select id="status" required>
+                            <option value="Available">Available</option>
+                            <option value="Booked">Booked</option>
+                            <option value="Sold">Sold</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="imageUrl">Goat Image URL</label>
+
+                        <input type="url"
+                               id="imageUrl"
+                               placeholder="https://...">
+                    </div>
+
+                </div>
+
+                <div>
+                    <label for="description">Description</label>
+
+                    <textarea id="description"
+                              rows="5"
+                              maxlength="2000"
+                              placeholder="Enter goat details">
+                    </textarea>
+                </div>
+
+                <div class="checkbox-row">
+
+                    <input type="checkbox" id="featured">
+
+                    <label for="featured">
+                        Mark as Featured Goat
+                    </label>
+
+                </div>
+
+                <div class="form-actions">
+
+                    <button type="submit" id="saveGoatBtn">
+                        Save Goat
+                    </button>
+
+                    <button type="button" id="resetGoatBtn">
+                        Reset
+                    </button>
+
+                </div>
+
+                <p id="formMessage" role="status"></p>
+
+            </form>
+
+        </section>
+
+
+        <!-- BOOKING MANAGEMENT -->
+
+        <section id="bookingsPage" class="page" hidden>
+
+            <h1>Booking Management</h1>
+
+            <form id="bookingForm" class="goat-form">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label for="customerName">
+                            Customer Name
+                        </label>
+
+                        <input type="text"
+                               id="customerName"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="customerPhone">
+                            Mobile Number
+                        </label>
+
+                        <input type="tel"
+                               id="customerPhone"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="customerLocation">
+                            Customer Location
+                        </label>
+
+                        <input type="text"
+                               id="customerLocation">
+                    </div>
+
+                    <div>
+                        <label for="bookingGoat">
+                            Select Goat
+                        </label>
+
+                        <select id="bookingGoat" required>
+                            <option value="">Select Goat</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="bookingAmount">
+                            Advance Amount (₹)
+                        </label>
+
+                        <input type="number"
+                               id="bookingAmount"
+                               min="0"
+                               value="0"
+                               required>
+                    </div>
+
+                    <div>
+                        <label for="bookingStatus">
+                            Booking Status
+                        </label>
+
+                        <select id="bookingStatus">
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Completed">Completed</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <button type="submit">
+                    Save Booking
+                </button>
+
+            </form>
+
+            <div id="bookingList"></div>
+
+        </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <h3>Sirohi Goat Farm & Breeding Setup</h3>
+
+        <p>शुद्ध सिरोही • भरोसेमंद ब्रीडिंग</p>
+
+        <p>Admin Panel | Er. P. K. Toshik</p>
+
+        <a href="https://sirohigoats.com/"
+           target="_blank"
+           rel="noopener noreferrer">
+            Visit Official Website
+        </a>
+
+    </footer>
+
+</section>
+
+
+<!-- FIREBASE & ADMIN JAVASCRIPT -->
+
+<script type="module" src="./admin.js"></script>
+
+</body>
+</html>
