@@ -370,11 +370,49 @@ function loadGoats() {
 
             updateStatistics();
 
-            renderFeaturedGoats();
+try {
 
-            renderGoats();
+    renderGoats();
 
-            refreshOpenModal();
+} catch (error) {
+
+    console.error(
+        "Collection rendering error:",
+        error
+    );
+
+    setText(
+        "resultCount",
+        error.message
+    );
+
+}
+
+try {
+
+    renderFeaturedGoats();
+
+} catch (error) {
+
+    console.error(
+        "Featured goats error:",
+        error
+    );
+
+}
+
+try {
+
+    refreshOpenModal();
+
+} catch (error) {
+
+    console.error(
+        "Modal update error:",
+        error
+    );
+
+}
 
         },
 
@@ -957,55 +995,88 @@ function getFilteredGoats() {
 
 function renderGoats() {
 
-    const container = $("goatGrid");
+    const container =
+        $("goatGrid")
+        || $("goatList")
+        || $("collectionGrid")
+        || $("goatsGrid");
 
     const emptyState = $("emptyState");
 
-    if (!container) return;
+    if (!container) {
 
-    const filtered = getFilteredGoats();
+        console.error(
+            "Goat collection container not found."
+        );
 
-    setText(
-
-        "resultCount",
-
-        `Showing ${filtered.length} of ${goats.length} goats`
-
-    );
-
-    if (!filtered.length) {
-
-        container.innerHTML = "";
-
-        container.hidden = true;
-
-        if (emptyState) {
-
-            emptyState.hidden = false;
-
-        }
+        setText(
+            "resultCount",
+            "Error: Goat collection container not found."
+        );
 
         return;
 
     }
 
-    if (emptyState) {
+    try {
 
-        emptyState.hidden = true;
+        const filtered = getFilteredGoats();
+
+        console.log("Total goats:", goats.length);
+        console.log("Filtered goats:", filtered.length);
+
+        hideLoading();
+
+        setText(
+            "resultCount",
+            `Showing ${filtered.length} of ${goats.length} goats`
+        );
+
+        if (!filtered.length) {
+
+            container.innerHTML = "";
+            container.hidden = true;
+
+            if (emptyState) {
+
+                emptyState.hidden = false;
+
+            }
+
+            return;
+
+        }
+
+        if (emptyState) {
+
+            emptyState.hidden = true;
+
+        }
+
+        container.innerHTML = filtered
+            .map(createGoatCard)
+            .join("");
+
+        container.hidden = false;
+
+        container.removeAttribute("hidden");
+
+        container.style.display = "grid";
+
+        console.log("Goat cards rendered successfully.");
+
+    } catch (error) {
+
+        console.error("Goat rendering error:", error);
+
+        setText(
+            "resultCount",
+            `Unable to display goats: ${error.message}`
+        );
 
     }
 
-    container.hidden = false;
-
-    container.innerHTML = filtered
-
-        .map(createGoatCard)
-
-        .join("");
-
 }
-
-
 // ========================================
 // RESET FILTERS
 // ========================================
