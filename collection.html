@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Live Goat Collection | Sirohi Goat Farm</title>
+
+    <meta name="description"
+          content="Explore our Sirohi goat collection. View latest goat prices, age, weight, breeding details and availability.">
+
+    <meta name="theme-color" content="#123b2c">
+
+    <meta property="og:title"
+          content="Live Goat Collection | Sirohi Goat Farm">
+
+    <meta property="og:description"
+          content="Explore Sirohi goats and enquire directly with our farm.">
+
+    <meta property="og:type" content="website">
+
+    <link rel="stylesheet"
+          href="./collection.css?v=1.0.0">
+
+</head>
+
+<body>
+
+    <!-- ========================================
+         HEADER
+    ========================================= -->
+
+    <header class="site-header">
+
+        <div class="header-container">
+
+            <a href="https://sirohigoats.com/"
+               class="brand">
+
+                <div class="brand-icon">
+                    🐐
+                </div>
+
+                <div class="brand-text">
+
+                    <h1>Sirohi Goat Farm</h1>
+
+                    <p>शुद्ध सिरोही • भरोसेमंद ब्रीडिंग</p>
+
+                </div>
+
+            </a>
+
+            <a href="https://sirohigoats.com/"
+               class="home-button">
+
+                🏠 Home
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- ========================================
+         HERO SECTION
+    ========================================= -->
+
+    <section class="hero">
+
+        <div class="hero-content">
+
+            <span class="hero-badge">
+
+                🟢 Live Farm Inventory
+
+            </span>
+
+            <h2>Live Goat Collection</h2>
+
+            <p class="hero-hindi">
+
+                हमारी उपलब्ध सिरोही बकरियों का संग्रह
+
+            </p>
+
+            <p class="hero-description">
+
+                Explore our Sirohi goats with updated
+                prices, age, weight and availability.
+
+            </p>
+
+            <div class="hero-actions">
+
+                <a href="#goatCollection"
+                   class="primary-button">
+
+                    🐐 Explore Goats
+
+                </a>
+
+                <a href="#contactSection"
+                   class="secondary-button">
+
+                    📞 Contact Farm
+
+                </a>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================
+         LIVE INVENTORY STATISTICS
+    ========================================= -->
+
+    <section class="statistics-section">
+
+        <div class="statistics-grid">
+
+            <article class="stat-card">
+
+                <span class="stat-icon">🐐</span>
+
+                <h3 id="totalGoats">—</h3>
+
+                <p>Total Goats</p>
+
+            </article>
+
+            <article class="stat-card available-stat">
+
+                <span class="stat-icon">🟢</span>
+
+                <h3 id="availableGoats">—</h3>
+
+                <p>Available</p>
+
+            </article>
+
+            <article class="stat-card booked-stat">
+
+                <span class="stat-icon">🟠</span>
+
+                <h3 id="bookedGoats">—</h3>
+
+                <p>Booked</p>
+
+            </article>
+
+            <article class="stat-card sold-stat">
+
+                <span class="stat-icon">🔴</span>
+
+                <h3 id="soldGoats">—</h3>
+
+                <p>Sold</p>
+
+            </article>
+
+        </div>
+
+    </section>
+
+
+    <!-- ========================================
+         MAIN CONTENT
+    ========================================= -->
+
+    <main class="main-container">
+
+
+        <!-- ====================================
+             FEATURED GOATS
+        ===================================== -->
+
+        <section id="featuredSection"
+                 class="featured-section"
+                 hidden>
+
+            <div class="section-heading">
+
+                <span class="section-label">
+
+                    PREMIUM COLLECTION
+
+                </span>
+
+                <h2>⭐ Featured Goats</h2>
+
+                <p>
+
+                    Explore our specially selected goats.
+
+                </p>
+
+            </div>
+
+            <div id="featuredGoatList"
+                 class="goat-grid">
+
+                <!-- Featured goats from Firebase -->
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================
+             GOAT COLLECTION
+        ===================================== -->
+
+        <section id="goatCollection"
+                 class="collection-section">
+
+            <div class="section-heading">
+
+                <span class="section-label">
+
+                    REAL-TIME COLLECTION
+
+                </span>
+
+                <h2>🐐 Explore Our Goats</h2>
+
+                <p>
+
+                    Find the right goat for your farm
+                    and breeding requirements.
+
+                </p>
+
+            </div>
+
+
+            <!-- SEARCH AND FILTERS -->
+
+            <div class="filter-container">
+
+                <div class="filter-field">
+
+                    <label for="searchGoat">
+
+                        🔍 Search Goat
+
+                    </label>
+
+                    <input
+                        type="search"
+                        id="searchGoat"
+                        placeholder="Search name or breed...">
+
+                </div>
+
+                <div class="filter-field">
+
+                    <label for="genderFilter">
+
+                        Gender
+
+                    </label>
+
+                    <select id="genderFilter">
+
+                        <option value="">
+                            All Gender
+                        </option>
+
+                        <option value="Male">
+                            Male / बकरा
+                        </option>
+
+                        <option value="Female">
+                            Female / बकरी
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="filter-field">
+
+                    <label for="statusFilter">
+
+                        Availability
+
+                    </label>
+
+                    <select id="statusFilter">
+
+                        <option value="">
+                            All Status
+                        </option>
+
+                        <option value="Available" selected>
+                            Available
+                        </option>
+
+                        <option value="Booked">
+                            Booked
+                        </option>
+
+                        <option value="Sold">
+                            Sold
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="filter-field">
+
+                    <label for="sortFilter">
+
+                        Sort By
+
+                    </label>
+
+                    <select id="sortFilter">
+
+                        <option value="latest">
+                            Latest Added
+                        </option>
+
+                        <option value="price-low">
+                            Price: Low to High
+                        </option>
+
+                        <option value="price-high">
+                            Price: High to Low
+                        </option>
+
+                        <option value="weight-high">
+                            Highest Weight
+                        </option>
+
+                        <option value="age-low">
+                            Youngest First
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div class="filter-field reset-field">
+
+                    <button type="button"
+                            id="resetFilters"
+                            class="reset-button">
+
+                        🔄 Reset Filters
+
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <!-- COLLECTION TOOLBAR -->
+
+            <div class="collection-toolbar">
+
+                <p id="resultCount"
+                   aria-live="polite">
+
+                    Loading goats...
+
+                </p>
+
+                <span id="connectionStatus"
+                      class="connection-status"
+                      role="status">
+
+                    Connecting...
+
+                </span>
+
+            </div>
+
+
+            <!-- LOADING STATE -->
+
+            <div id="loadingState"
+                 class="loading-state"
+                 role="status">
+
+                <div class="loader"></div>
+
+                <h3>Loading Goat Collection</h3>
+
+                <p>
+
+                    Fetching the latest farm inventory...
+
+                </p>
+
+            </div>
+
+
+            <!-- ERROR STATE -->
+
+            <div id="errorState"
+                 class="error-state"
+                 role="alert"
+                 hidden>
+
+                <span>⚠️</span>
+
+                <h3>Unable to load goats</h3>
+
+                <p id="errorMessage">
+
+                    Please check your internet connection.
+
+                </p>
+
+                <button type="button"
+                        id="retryButton">
+
+                    Try Again
+
+                </button>
+
+            </div>
+
+
+            <!-- EMPTY STATE -->
+
+            <div id="emptyState"
+                 class="empty-state"
+                 hidden>
+
+                <span>🐐</span>
+
+                <h3>No Goats Found</h3>
+
+                <p>
+
+                    Try changing your search or filters.
+
+                </p>
+
+            </div>
+
+
+            <!-- DYNAMIC GOAT CARDS -->
+
+            <div id="goatList"
+                 class="goat-grid"
+                 aria-live="polite">
+
+                <!-- Goat cards generated by collection.js -->
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================
+             WHY CHOOSE US
+        ===================================== -->
+
+        <section class="trust-section">
+
+            <div class="section-heading">
+
+                <h2>Why Choose Our Farm?</h2>
+
+                <p>हमारे फार्म को क्यों चुनें?</p>
+
+            </div>
+
+            <div class="trust-grid">
+
+                <article class="trust-card">
+
+                    <span>🐐</span>
+
+                    <h3>Sirohi Breed</h3>
+
+                    <p>Focus on Sirohi goat breeding.</p>
+
+                </article>
+
+                <article class="trust-card">
+
+                    <span>🩺</span>
+
+                    <h3>Health Management</h3>
+
+                    <p>Ask us about individual goat health records.</p>
+
+                </article>
+
+                <article class="trust-card">
+
+                    <span>⚖️</span>
+
+                    <h3>Transparent Details</h3>
+
+                    <p>View age, weight and listed prices.</p>
+
+                </article>
+
+                <article class="trust-card">
+
+                    <span>🤝</span>
+
+                    <h3>Direct Farm Booking</h3>
+
+                    <p>Contact the farm directly for enquiries.</p>
+
+                </article>
+
+                <article class="trust-card">
+
+                    <span>🚚</span>
+
+                    <h3>Transport Assistance</h3>
+
+                    <p>Ask about available transport options.</p>
+
+                </article>
+
+                <article class="trust-card">
+
+                    <span>📞</span>
+
+                    <h3>Customer Support</h3>
+
+                    <p>Connect with us for goat-related enquiries.</p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================
+             BOOKING PROCESS
+        ===================================== -->
+
+        <section class="booking-process">
+
+            <div class="section-heading">
+
+                <h2>How to Book a Goat?</h2>
+
+                <p>बकरी बुक करने की प्रक्रिया</p>
+
+            </div>
+
+            <div class="process-grid">
+
+                <article class="process-card">
+
+                    <span class="step-number">1</span>
+
+                    <h3>Select Goat</h3>
+
+                    <p>Choose your preferred goat.</p>
+
+                </article>
+
+                <article class="process-card">
+
+                    <span class="step-number">2</span>
+
+                    <h3>Send Enquiry</h3>
+
+                    <p>Contact us through WhatsApp.</p>
+
+                </article>
+
+                <article class="process-card">
+
+                    <span class="step-number">3</span>
+
+                    <h3>Confirm Details</h3>
+
+                    <p>Confirm price, availability and booking terms.</p>
+
+                </article>
+
+                <article class="process-card">
+
+                    <span class="step-number">4</span>
+
+                    <h3>Farm Pickup or Transport</h3>
+
+                    <p>Arrange pickup or suitable transport.</p>
+
+                </article>
+
+            </div>
+
+        </section>
+
+
+        <!-- ====================================
+             CONTACT SECTION
+        ===================================== -->
+
+        <section id="contactSection"
+                 class="contact-section">
+
+            <h2>Interested in Our Goats?</h2>
+
+            <p>
+
+                सिरोही बकरी खरीदने के लिए आज ही संपर्क करें।
+
+            </p>
+
+            <h3>Sirohi Goat Farm &amp; Breeding Setup</h3>
+
+            <p>📍 Bhanwata, Ajmer, Rajasthan, India</p>
+
+            <p>👤 Er. P. K. Toshik</p>
+
+            <div class="contact-actions">
+
+                <a id="contactWhatsApp"
+                   class="whatsapp-button"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   hidden>
+
+                    💬 WhatsApp Enquiry
+
+                </a>
+
+                <a id="contactCall"
+                   class="call-button"
+                   hidden>
+
+                    📞 Call Now
+
+                </a>
+
+                <a href="https://sirohigoats.com/"
+                   class="website-button">
+
+                    🌐 Official Website
+
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- ========================================
+         GOAT DETAILS POPUP
+    ========================================= -->
+
+    <dialog id="goatModal"
+            class="goat-modal"
+            aria-labelledby="modalTitle">
+
+        <div class="modal-container">
+
+            <button type="button"
+                    id="closeModal"
+                    class="modal-close"
+                    aria-label="Close goat details">
+
+                &times;
+
+            </button>
+
+            <h2 id="modalTitle">
+
+                Goat Details
+
+            </h2>
+
+            <div id="modalContent">
+
+                <!-- Dynamic goat details -->
+
+            </div>
+
+        </div>
+
+    </dialog>
+
+
+    <!-- ========================================
+         FOOTER
+    ========================================= -->
+
+    <footer class="site-footer">
+
+        <h2>Sirohi Goat Farm &amp; Breeding Setup</h2>
+
+        <p class="footer-slogan">
+
+            शुद्ध सिरोही • भरोसेमंद ब्रीडिंग
+
+        </p>
+
+        <p>
+
+            Bhanwata, Ajmer, Rajasthan, India
+
+        </p>
+
+        <div class="footer-links">
+
+            <a href="https://sirohigoats.com/">
+
+                Home
+
+            </a>
+
+            <a href="#goatCollection">
+
+                Live Collection
+
+            </a>
+
+            <a href="#contactSection">
+
+                Contact Us
+
+            </a>
+
+        </div>
+
+        <p class="footer-note">
+
+            Prices and availability are subject to final
+            confirmation by the farm.
+
+        </p>
+
+        <p class="copyright">
+
+            &copy; <span id="currentYear">2026</span>
+            Sirohi Goat Farm. All Rights Reserved.
+
+        </p>
+
+    </footer>
+
+
+    <!-- ========================================
+         FLOATING WHATSAPP BUTTON
+    ========================================= -->
+
+    <a id="floatingWhatsApp"
+       class="floating-whatsapp"
+       target="_blank"
+       rel="noopener noreferrer"
+       aria-label="Contact farm on WhatsApp"
+       hidden>
+
+        💬
+
+    </a>
+
+
+    <!-- ========================================
+         BACK TO TOP BUTTON
+    ========================================= -->
+
+    <button type="button"
+            id="backToTop"
+            class="back-to-top"
+            aria-label="Back to top"
+            hidden>
+
+        ↑
+
+    </button>
+
+
+    <!-- ========================================
+         JAVASCRIPT
+    ========================================= -->
+
+    <script type="module"
+            src="./collection.js?v=1.0.0">
+    </script>
+
+</body>
+
+</html>
