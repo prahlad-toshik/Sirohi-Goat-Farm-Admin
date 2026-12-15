@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color"
+          content="#103b2c">
+
+    <meta name="description"
+          content="Submit a Sirohi goat booking request directly to Sirohi Goat Farm & Breeding Setup.">
+
+    <title>Book Your Goat | Sirohi Goat Farm</title>
+
+    <link rel="stylesheet" href="./booking.css">
+
+</head>
+
+<body>
+
+    <!-- =====================================
+         HEADER
+    ====================================== -->
+
+    <header class="header">
+
+        <div class="header-container">
+
+            <div class="brand">
+
+                <div class="brand-icon">🐐</div>
+
+                <div>
+
+                    <h2>Sirohi Goat Farm</h2>
+
+                    <p>शुद्ध सिरोही • भरोसेमंद ब्रीडिंग</p>
+
+                </div>
+
+            </div>
+
+            <a href="./collection.html"
+               class="back-button">
+
+                ← Collection
+
+            </a>
+
+        </div>
+
+    </header>
+
+
+    <!-- =====================================
+         HERO SECTION
+    ====================================== -->
+
+    <section class="hero">
+
+        <span class="hero-badge">
+
+            🔒 Secure Booking Request
+
+        </span>
+
+        <h1>Book Your Sirohi Goat</h1>
+
+        <h2>अपनी पसंद की सिरोही बकरी बुक करें</h2>
+
+        <p>
+
+            Select your goat and submit your booking
+            request directly to our farm.
+
+        </p>
+
+    </section>
+
+
+    <!-- =====================================
+         MAIN CONTAINER
+    ====================================== -->
+
+    <main class="booking-container">
+
+
+        <!-- LOADING STATE -->
+
+        <section id="loadingState"
+                 class="state-card"
+                 aria-live="polite">
+
+            <div class="loader"></div>
+
+            <h3>Loading Goat Details...</h3>
+
+            <p>Please wait.</p>
+
+        </section>
+
+
+        <!-- ERROR STATE -->
+
+        <section id="errorState"
+                 class="state-card"
+                 role="alert"
+                 hidden>
+
+            <div class="state-icon">⚠️</div>
+
+            <h2>Goat Unavailable</h2>
+
+            <p id="errorMessage">
+
+                Unable to load goat details.
+
+            </p>
+
+            <a href="./collection.html"
+               class="primary-button">
+
+                Explore Other Goats
+
+            </a>
+
+        </section>
+
+
+        <!-- =================================
+             BOOKING CONTENT
+        ================================== -->
+
+        <div id="bookingContent"
+             class="booking-layout"
+             hidden>
+
+
+            <!-- SELECTED GOAT -->
+
+            <section class="goat-summary">
+
+                <div class="section-label">
+
+                    YOUR SELECTED GOAT
+
+                </div>
+
+                <div class="goat-image-container">
+
+                    <img id="goatImage"
+                         alt="Selected Sirohi Goat"
+                         hidden>
+
+                    <div id="imagePlaceholder"
+                         class="image-placeholder">
+
+                        🐐
+
+                    </div>
+
+                </div>
+
+                <span id="goatStatus"
+                      class="status-badge">
+
+                    Checking availability...
+
+                </span>
+
+                <h2 id="goatName">Selected Goat</h2>
+
+                <p id="goatBreed">Sirohi Breed</p>
+
+
+                <div class="goat-info-grid">
+
+                    <div class="info-box">
+
+                        <span>Gender</span>
+
+                        <strong id="goatGender">—</strong>
+
+                    </div>
+
+                    <div class="info-box">
+
+                        <span>Age</span>
+
+                        <strong id="goatAge">—</strong>
+
+                    </div>
+
+                    <div class="info-box">
+
+                        <span>Weight</span>
+
+                        <strong id="goatWeight">—</strong>
+
+                    </div>
+
+                    <div class="info-box">
+
+                        <span>Breed</span>
+
+                        <strong id="goatBreedInfo">—</strong>
+
+                    </div>
+
+                </div>
+
+                <p id="goatDescription"
+                   class="goat-description">
+
+                </p>
+
+                <div class="price-section">
+
+                    <span>Listed Goat Price</span>
+
+                    <h2 id="goatPrice">₹0.00</h2>
+
+                    <small>
+
+                        Transportation charges are separate.
+
+                    </small>
+
+                </div>
+
+                <div class="farm-location">
+
+                    📍 Bhanwata, Ajmer, Rajasthan
+
+                </div>
+
+            </section>
+
+
+            <!-- =================================
+                 CUSTOMER BOOKING FORM
+            ================================== -->
+
+            <section class="booking-form-card">
+
+                <div class="section-label">
+
+                    CUSTOMER INFORMATION
+
+                </div>
+
+                <h2>Booking Request</h2>
+
+                <p class="section-description">
+
+                    Please provide your correct contact
+                    and transportation details.
+
+                </p>
+
+                <form id="bookingForm">
+
+                    <input type="hidden"
+                           id="goatId">
+
+
+                    <div class="form-grid">
+
+
+                        <!-- CUSTOMER NAME -->
+
+                        <div class="form-group full-width">
+
+                            <label for="customerName">
+
+                                Full Name *
+
+                            </label>
+
+                            <input
+                                type="text"
+                                id="customerName"
+                                placeholder="Enter your full name"
+                                autocomplete="name"
+                                minlength="2"
+                                maxlength="80"
+                                required>
+
+                        </div>
+
+
+                        <!-- MOBILE NUMBER -->
+
+                        <div class="form-group">
+
+                            <label for="customerPhone">
+
+                                Mobile Number *
+
+                            </label>
+
+                            <input
+                                type="tel"
+                                id="customerPhone"
+                                placeholder="10-digit mobile number"
+                                autocomplete="tel-national"
+                                inputmode="numeric"
+                                pattern="[6-9][0-9]{9}"
+                                maxlength="10"
+                                required>
+
+                        </div>
+
+
+                        <!-- WHATSAPP NUMBER -->
+
+                        <div class="form-group">
+
+                            <label for="customerWhatsApp">
+
+                                WhatsApp Number
+
+                            </label>
+
+                            <input
+                                type="tel"
+                                id="customerWhatsApp"
+                                placeholder="Optional"
+                                inputmode="numeric"
+                                pattern="[6-9][0-9]{9}"
+                                maxlength="10">
+
+                        </div>
+
+
+                        <!-- STATE -->
+
+                        <div class="form-group">
+
+                            <label for="customerState">
+
+                                State / UT *
+
+                            </label>
+
+                            <select id="customerState"
+                                    required>
+
+                                <option value="">
+
+                                    Select State / UT
+
+                                </option>
+
+                                <option>Andaman and Nicobar Islands</option>
+                                <option>Andhra Pradesh</option>
+                                <option>Arunachal Pradesh</option>
+                                <option>Assam</option>
+                                <option>Bihar</option>
+                                <option>Chandigarh</option>
+                                <option>Chhattisgarh</option>
+                                <option>Dadra and Nagar Haveli and Daman and Diu</option>
+                                <option>Delhi</option>
+                                <option>Goa</option>
+                                <option>Gujarat</option>
+                                <option>Haryana</option>
+                                <option>Himachal Pradesh</option>
+                                <option>Jammu and Kashmir</option>
+                                <option>Jharkhand</option>
+                                <option>Karnataka</option>
+                                <option>Kerala</option>
+                                <option>Ladakh</option>
+                                <option>Lakshadweep</option>
+                                <option>Madhya Pradesh</option>
+                                <option>Maharashtra</option>
+                                <option>Manipur</option>
+                                <option>Meghalaya</option>
+                                <option>Mizoram</option>
+                                <option>Nagaland</option>
+                                <option>Odisha</option>
+                                <option>Puducherry</option>
+                                <option>Punjab</option>
+                                <option>Rajasthan</option>
+                                <option>Sikkim</option>
+                                <option>Tamil Nadu</option>
+                                <option>Telangana</option>
+                                <option>Tripura</option>
+                                <option>Uttar Pradesh</option>
+                                <option>Uttarakhand</option>
+                                <option>West Bengal</option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- DISTRICT -->
+
+                        <div class="form-group">
+
+                            <label for="customerDistrict">
+
+                                District *
+
+                            </label>
+
+                            <input
+                                type="text"
+                                id="customerDistrict"
+                                placeholder="Enter district"
+                                maxlength="80"
+                                required>
+
+                        </div>
+
+
+                        <!-- CITY -->
+
+                        <div class="form-group">
+
+                            <label for="customerCity">
+
+                                City / Village *
+
+                            </label>
+
+                            <input
+                                type="text"
+                                id="customerCity"
+                                placeholder="City or village"
+                                maxlength="100"
+                                required>
+
+                        </div>
+
+
+                        <!-- PIN CODE -->
+
+                        <div class="form-group">
+
+                            <label for="customerPincode">
+
+                                PIN Code
+
+                            </label>
+
+                            <input
+                                type="text"
+                                id="customerPincode"
+                                placeholder="6-digit PIN code"
+                                autocomplete="postal-code"
+                                inputmode="numeric"
+                                pattern="[1-9][0-9]{5}"
+                                maxlength="6">
+
+                        </div>
+
+
+                        <!-- TRANSPORTATION -->
+
+                        <div class="form-group full-width">
+
+                            <label for="transportMethod">
+
+                                Transportation Preference *
+
+                            </label>
+
+                            <select id="transportMethod"
+                                    required>
+
+                                <option value="">
+
+                                    Select Transportation
+
+                                </option>
+
+                                <option value="Farm Pickup">
+
+                                    Self Pickup from Farm
+
+                                </option>
+
+                                <option value="Road Transport">
+
+                                    Road Transportation
+
+                                </option>
+
+                                <option value="Railway Transport">
+
+                                    Railway Transportation Enquiry
+
+                                </option>
+
+                                <option value="Discuss With Farm">
+
+                                    Discuss with Farm
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- PURCHASE PURPOSE -->
+
+                        <div class="form-group full-width">
+
+                            <label for="purchasePurpose">
+
+                                Purchase Purpose
+
+                            </label>
+
+                            <select id="purchasePurpose">
+
+                                <option value="">
+
+                                    Select Purpose
+
+                                </option>
+
+                                <option value="Breeding">
+
+                                    Breeding
+
+                                </option>
+
+                                <option value="Farm Setup">
+
+                                    New Goat Farm Setup
+
+                                </option>
+
+                                <option value="Farm Expansion">
+
+                                    Existing Farm Expansion
+
+                                </option>
+
+                                <option value="Commercial Farming">
+
+                                    Commercial Goat Farming
+
+                                </option>
+
+                                <option value="Other">
+
+                                    Other
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- CUSTOMER MESSAGE -->
+
+                        <div class="form-group full-width">
+
+                            <label for="customerMessage">
+
+                                Additional Requirements
+
+                            </label>
+
+                            <textarea
+                                id="customerMessage"
+                                rows="4"
+                                maxlength="500"
+                                placeholder="Enter any additional requirements..."></textarea>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- BOOKING SUMMARY -->
+
+                    <div class="booking-summary">
+
+                        <h3>Booking Summary</h3>
+
+                        <div class="summary-row">
+
+                            <span>Selected Goat</span>
+
+                            <strong id="summaryGoatName">
+
+                                —
+
+                            </strong>
+
+                        </div>
+
+                        <div class="summary-row">
+
+                            <span>Goat Price</span>
+
+                            <strong id="summaryGoatPrice">
+
+                                ₹0.00
+
+                            </strong>
+
+                        </div>
+
+                        <div class="summary-row">
+
+                            <span>Transportation</span>
+
+                            <strong>To be confirmed</strong>
+
+                        </div>
+
+                        <div class="summary-row">
+
+                            <span>Online Payment</span>
+
+                            <strong>Not Required Now</strong>
+
+                        </div>
+
+                        <div class="summary-row total-row">
+
+                            <span>Request Status</span>
+
+                            <strong>Pending Approval</strong>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- IMPORTANT NOTICE -->
+
+                    <div class="notice-box">
+
+                        <h3>⚠️ Important Information</h3>
+
+                        <p>
+
+                            Submitting this form does not
+                            confirm or reserve the goat.
+
+                        </p>
+
+                        <p>
+
+                            Our farm will contact you to confirm
+                            availability, transportation charges
+                            and advance payment requirements.
+
+                        </p>
+
+                        <p>
+
+                            Transportation is subject to applicable
+                            animal welfare and transport regulations.
+
+                        </p>
+
+                        <p>
+
+                            Please do not transfer money before
+                            receiving official confirmation.
+
+                        </p>
+
+                    </div>
+
+
+                    <!-- CONSENT -->
+
+                    <label class="checkbox-group">
+
+                        <input
+                            type="checkbox"
+                            id="acceptTerms"
+                            required>
+
+                        <span>
+
+                            I agree to share my submitted
+                            contact details with Sirohi Goat Farm
+                            for processing this booking request
+                            and related communication.
+
+                        </span>
+
+                    </label>
+
+
+                    <!-- FORM MESSAGE -->
+
+                    <div id="formMessage"
+                         class="form-message"
+                         role="status"
+                         aria-live="polite">
+
+                    </div>
+
+
+                    <!-- SUBMIT BUTTON -->
+
+                    <button
+                        type="submit"
+                        id="submitBookingBtn"
+                        class="submit-button"
+                        disabled>
+
+                        📋 Submit Booking Request
+
+                    </button>
+
+                    <p class="secure-text">
+
+                        🔒 Your contact details are not
+                        displayed publicly.
+
+                    </p>
+
+                </form>
+
+            </section>
+
+        </div>
+
+
+        <!-- =================================
+             SUCCESS SECTION
+        ================================== -->
+
+        <section id="successState"
+                 class="success-card"
+                 aria-live="polite"
+                 hidden>
+
+            <div class="success-icon">✓</div>
+
+            <h1>Booking Request Submitted!</h1>
+
+            <h2>आपका बुकिंग अनुरोध प्राप्त हुआ</h2>
+
+            <p>
+
+                Thank you for choosing Sirohi Goat Farm.
+
+            </p>
+
+            <div class="request-id-box">
+
+                <span>Booking Request ID</span>
+
+                <strong id="requestId">—</strong>
+
+                <button
+                    type="button"
+                    id="copyRequestId"
+                    class="copy-button">
+
+                    📋 Copy ID
+
+                </button>
+
+            </div>
+
+            <div class="success-details">
+
+                <p>
+
+                    Customer:
+
+                    <strong id="successCustomer">—</strong>
+
+                </p>
+
+                <p>
+
+                    Goat:
+
+                    <strong id="successGoat">—</strong>
+
+                </p>
+
+                <p>
+
+                    Price:
+
+                    <strong id="successPrice">—</strong>
+
+                </p>
+
+                <p>
+
+                    Status:
+
+                    <strong>Pending Approval</strong>
+
+                </p>
+
+            </div>
+
+            <p>
+
+                Our team will contact you to discuss
+                your booking request.
+
+            </p>
+
+            <div class="success-actions">
+
+                <a id="successWhatsApp"
+                   class="whatsapp-button"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   hidden>
+
+                    💬 Send Request on WhatsApp
+
+                </a>
+
+                <a href="./collection.html"
+                   class="primary-button">
+
+                    🐐 Explore More Goats
+
+                </a>
+
+                <a href="https://sirohigoats.com/"
+                   class="secondary-button">
+
+                    🏠 Visit Homepage
+
+                </a>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =====================================
+         CONTACT SECTION
+    ====================================== -->
+
+    <section class="contact-section">
+
+        <h2>Need Help With Booking?</h2>
+
+        <p>बुकिंग संबंधी सहायता के लिए संपर्क करें</p>
+
+        <div class="contact-actions">
+
+            <a href="tel:+918619535133"
+               class="call-button">
+
+                📞 Call Farm
+
+            </a>
+
+            <a href="https://wa.me/918619535133"
+               class="whatsapp-button"
+               target="_blank"
+               rel="noopener noreferrer">
+
+                💬 WhatsApp Us
+
+            </a>
+
+        </div>
+
+    </section>
+
+
+    <!-- =====================================
+         FOOTER
+    ====================================== -->
+
+    <footer class="footer">
+
+        <h3>Sirohi Goat Farm &amp; Breeding Setup</h3>
+
+        <p>शुद्ध सिरोही • भरोसेमंद ब्रीडिंग</p>
+
+        <p>Owner: Er. P. K. Toshik</p>
+
+        <p>📍 Bhanwata, Ajmer, Rajasthan</p>
+
+        <p>📞 +91 8619535133</p>
+
+        <a href="https://sirohigoats.com/">
+
+            www.sirohigoats.com
+
+        </a>
+
+        <p>
+
+            © <span id="currentYear">2026</span>
+            Sirohi Goat Farm. All Rights Reserved.
+
+        </p>
+
+    </footer>
+
+
+    <!-- =====================================
+         JAVASCRIPT
+    ====================================== -->
+
+    <script type="module" src="./booking.js"></script>
+
+</body>
+
+</html>
