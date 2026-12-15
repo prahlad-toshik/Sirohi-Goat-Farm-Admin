@@ -108,6 +108,16 @@
             📋 Bookings
         </button>
 
+        <button type="button" data-page="requestsPage">
+            🔔 Online Requests
+            <span id="pendingRequestBadge"
+                  class="notification-badge"
+                  hidden>
+                0
+            </span>
+        </button>
+        
+
     </nav>
 
 
@@ -154,6 +164,41 @@
                     <span>💰 Available Stock Value</span>
                     <h2 id="stockValue">₹0</h2>
                 </div>
+
+                <!-- ONLINE REQUEST STATISTICS -->
+
+<div class="stat-card pending-requests">
+
+    <span>🔔 Pending Requests</span>
+
+    <h2 id="pendingRequestsCount">0</h2>
+
+</div>
+
+<div class="stat-card approved-requests">
+
+    <span>✅ Approved Requests</span>
+
+    <h2 id="approvedRequestsCount">0</h2>
+
+</div>
+
+<div class="stat-card rejected-requests">
+
+    <span>❌ Rejected Requests</span>
+
+    <h2 id="rejectedRequestsCount">0</h2>
+
+</div>
+
+<div class="stat-card total-requests">
+
+    <span>📋 Total Online Requests</span>
+
+    <h2 id="totalRequestsCount">0</h2>
+
+</div>
+                
 
             </div>
 
@@ -410,6 +455,250 @@
 
         </section>
 
+        <!-- =====================================
+     ONLINE BOOKING REQUESTS MANAGEMENT
+====================================== -->
+
+<section id="requestsPage" class="page" hidden>
+
+    <div class="requests-heading">
+
+        <div>
+
+            <h1>Online Booking Requests</h1>
+
+            <p>
+                Manage customer booking requests
+                received from your website and app.
+            </p>
+
+        </div>
+
+        <button type="button" id="refreshRequestsBtn">
+
+            🔄 Refresh Requests
+
+        </button>
+
+    </div>
+
+
+    <!-- REQUEST STATISTICS -->
+
+    <div class="request-summary-grid">
+
+        <div class="request-summary-card">
+
+            <span>📋 Total Requests</span>
+
+            <h2 id="requestTotal">0</h2>
+
+        </div>
+
+        <div class="request-summary-card pending">
+
+            <span>⏳ Pending Approval</span>
+
+            <h2 id="requestPending">0</h2>
+
+        </div>
+
+        <div class="request-summary-card approved">
+
+            <span>✅ Approved</span>
+
+            <h2 id="requestApproved">0</h2>
+
+        </div>
+
+        <div class="request-summary-card rejected">
+
+            <span>❌ Rejected</span>
+
+            <h2 id="requestRejected">0</h2>
+
+        </div>
+
+    </div>
+
+
+    <!-- SEARCH AND FILTER -->
+
+    <div class="request-filter-container">
+
+        <div>
+
+            <label for="requestSearch">
+                Search Requests
+            </label>
+
+            <input type="search"
+                   id="requestSearch"
+                   placeholder="Customer, mobile, goat or request ID">
+
+        </div>
+
+        <div>
+
+            <label for="requestStatusFilter">
+                Request Status
+            </label>
+
+            <select id="requestStatusFilter">
+
+                <option value="">
+                    All Requests
+                </option>
+
+                <option value="Pending Approval">
+                    Pending Approval
+                </option>
+
+                <option value="Approved">
+                    Approved
+                </option>
+
+                <option value="Rejected">
+                    Rejected
+                </option>
+
+            </select>
+
+        </div>
+
+        <div>
+
+            <label for="requestSort">
+                Sort By
+            </label>
+
+            <select id="requestSort">
+
+                <option value="latest">
+                    Latest First
+                </option>
+
+                <option value="oldest">
+                    Oldest First
+                </option>
+
+                <option value="price-high">
+                    Highest Price
+                </option>
+
+                <option value="price-low">
+                    Lowest Price
+                </option>
+
+            </select>
+
+        </div>
+
+        <button type="button"
+                id="resetRequestFilters">
+
+            🔄 Reset Filters
+
+        </button>
+
+    </div>
+
+
+    <!-- CONNECTION STATUS -->
+
+    <div class="request-toolbar">
+
+        <p id="requestResultCount">
+            Loading booking requests...
+        </p>
+
+        <span id="requestConnectionStatus"
+              class="request-connection-status">
+
+            Connecting...
+
+        </span>
+
+    </div>
+
+
+    <!-- REQUEST MESSAGE -->
+
+    <p id="requestMessage"
+       role="status"
+       aria-live="polite">
+    </p>
+
+
+    <!-- LOADING STATE -->
+
+    <div id="requestLoading"
+         class="request-state">
+
+        <h3>Loading Requests...</h3>
+
+        <p>Please wait.</p>
+
+    </div>
+
+
+    <!-- EMPTY STATE -->
+
+    <div id="requestEmpty"
+         class="request-state"
+         hidden>
+
+        <div class="request-state-icon">
+            📭
+        </div>
+
+        <h2>No Booking Requests Found</h2>
+
+        <p>
+            New customer booking requests
+            will appear here automatically.
+        </p>
+
+    </div>
+
+
+    <!-- ERROR STATE -->
+
+    <div id="requestError"
+         class="request-state"
+         hidden>
+
+        <div class="request-state-icon">
+            ⚠️
+        </div>
+
+        <h2>Unable to Load Requests</h2>
+
+        <p id="requestErrorMessage">
+
+            Please check your connection
+            and Firebase permissions.
+
+        </p>
+
+        <button type="button"
+                id="retryRequestsBtn">
+
+            Try Again
+
+        </button>
+
+    </div>
+
+
+    <!-- DYNAMIC BOOKING REQUEST CARDS -->
+
+    <div id="requestList"
+         class="request-list">
+    </div>
+
+</section>
+
     </main>
 
 
@@ -433,6 +722,97 @@
 
 </section>
 
+    <!-- =====================================
+     BOOKING REQUEST DETAILS MODAL
+====================================== -->
+
+<dialog id="requestDetailsModal"
+        class="request-modal">
+
+    <div class="request-modal-header">
+
+        <h2 id="requestModalTitle">
+            Booking Request Details
+        </h2>
+
+        <button type="button"
+                id="closeRequestModal"
+                class="modal-close"
+                aria-label="Close request details">
+
+            ✕
+
+        </button>
+
+    </div>
+
+    <div id="requestModalContent"></div>
+
+</dialog>
+
+
+<!-- =====================================
+     REJECTION REASON MODAL
+====================================== -->
+
+<dialog id="rejectRequestModal"
+        class="request-modal">
+
+    <div class="request-modal-header">
+
+        <h2>Reject Booking Request</h2>
+
+        <button type="button"
+                id="closeRejectModal"
+                class="modal-close"
+                aria-label="Close rejection form">
+
+            ✕
+
+        </button>
+
+    </div>
+
+    <form id="rejectRequestForm">
+
+        <input type="hidden"
+               id="rejectRequestId">
+
+        <label for="rejectionReason">
+
+            Rejection Reason
+
+        </label>
+
+        <textarea id="rejectionReason"
+                  rows="5"
+                  maxlength="500"
+                  placeholder="Enter reason for rejecting this request..."
+                  required></textarea>
+
+        <div class="form-actions">
+
+            <button type="submit"
+                    id="confirmRejectBtn"
+                    class="danger-button">
+
+                ❌ Confirm Rejection
+
+            </button>
+
+            <button type="button"
+                    id="cancelRejectBtn">
+
+                Cancel
+
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
+    
 
 <!-- FIREBASE & ADMIN JAVASCRIPT -->
 
