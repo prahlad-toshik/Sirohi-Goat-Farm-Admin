@@ -21,6 +21,10 @@ import {
     runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
+import {
+    startBookingRequests,
+    stopBookingRequests
+} from "./booking-requests.js";
 
 // ========================================
 // GLOBAL VARIABLES
@@ -268,7 +272,7 @@ onAuthStateChanged(auth, async user => {
 
         loadGoats();
         loadBookings();
-
+        startBookingRequests();
     } else {
 
         $("dashboardSection").hidden = true;
@@ -339,13 +343,18 @@ function stopListeners() {
 
         unsubscribeGoats();
         unsubscribeGoats = null;
+
     }
 
     if (unsubscribeBookings) {
 
         unsubscribeBookings();
         unsubscribeBookings = null;
+
     }
+
+    stopBookingRequests();
+
 }
 
 
