@@ -1,0 +1,1367 @@
+// ========================================
+// SIROHI GOAT FARM & BREEDING SETUP
+// CUSTOMER BOOKING SYSTEM
+// VERSION 1.0.0
+// FILE: booking.js
+// ========================================
+
+import {
+    db,
+    COLLECTIONS
+} from "./firebase-config.js";
+
+import {
+    collection,
+    doc,
+    getDocFromServer,
+    onSnapshot,
+    setDoc,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+
+// ========================================
+// FARM CONFIGURATION
+// ========================================
+
+const FARM = {
+
+    name: "Sirohi Goat Farm & Breeding Setup",
+
+    owner: "Er. P. K. Toshik",
+
+    location: "Bhanwata, Ajmer, Rajasthan",
+
+    website: "https://sirohigoats.com/",
+
+    whatsapp: "918619535133",
+
+    phone: "+918619535133"
+
+};
+
+
+// ========================================
+// COLLECTION CONFIGURATION
+// ========================================
+
+const REQUEST_COLLECTION =
+    COLLECTIONS.BOOKING_REQUESTS
+    || "bookingRequests";
+
+
+// ========================================
+// GLOBAL VARIABLES
+// ========================================
+
+const $ = id => document.getElementById(id);
+
+let selectedGoat = null;
+
+let unsubscribeGoat = null;
+
+let isSubmitting = false;
+
+let isSubmitted = false;
+
+let requestRef = null;
+
+let isLive = false;
+
+
+// ========================================
+// URL PARAMETERS
+// ========================================
+
+const params = new URLSearchParams(
+    window.location.search
+);
+
+const goatId = params.get("id")
+    || params.get("goatId");
+
+
+// ========================================
+// HELPER FUNCTIONS
+// ========================================
+
+function setText(id, value) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.textContent = value;
+
+    }
+
+}
+
+
+function getValue(id) {
+
+    return $(id)?.value?.trim() || "";
+
+}
+
+
+function setHidden(id, hidden) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.hidden = hidden;
+
+    }
+
+}
+
+
+function money(value) {
+
+    return new Intl.NumberFormat("en-IN", {
+
+        style: "currency",
+
+        currency: "INR",
+
+        maximumFractionDigits: 2
+
+    }).format(Number(value) || 0);
+
+}
+
+
+function safeImageURL(value) {
+
+    try {
+
+        const url = new URL(value);
+
+        return url.protocol === "https:"
+            ? url.href
+            : "";
+
+    } catch {
+
+        return "";
+
+    }
+
+}
+
+
+function whatsappURL(message) {
+
+    return `https://wa.me/${FARM.whatsapp}?text=${encodeURIComponent(message)}`;
+
+}
+
+
+// ========================================
+// CONTACT LINKS
+// ========================================
+
+function setupContactLinks() {
+
+    const message = `Namaste ${FARM.name},
+
+I need assistance with goat booking.
+
+Please share more details.
+
+Thank you.`;
+
+    document.querySelectorAll(
+
+        ".whatsapp-button, " +
+        "[data-whatsapp], " +
+        "#contactWhatsApp"
+
+    ).forEach(element => {
+
+        element.href = whatsappURL(message);
+
+        element.target = "_blank";
+
+        element.rel = "noopener noreferrer";
+
+    });
+
+
+    document.querySelectorAll(
+
+        ".call-button, [data-call]"
+
+    ).forEach(element => {
+
+        element.href = `tel:${FARM.phone}`;
+
+    });
+
+}
+
+
+// ========================================
+// PAGE STATES
+// ========================================
+
+function showLoading() {
+
+    setHidden("loadingState", false);
+
+    setHidden("errorState", true);
+
+    setHidden("bookingContent", true);
+
+    setHidden("successState", true);
+
+}
+
+
+function showBooking() {
+
+    if (isSubmitted) return;
+
+    setHidden("loadingState", true);
+
+    setHidden("errorState", true);
+
+    setHidden("bookingContent", false);
+
+    setHidden("successState", true);
+
+}
+
+
+function showError(message) {
+
+    if (isSubmitted) return;
+
+    setHidden("loadingState", true);
+
+    setHidden("bookingContent", true);
+
+    setHidden("successState", true);
+
+    setHidden("errorState", false);
+
+    setText("errorMessage", message);
+
+    const errorState = $("errorState");
+
+    if (errorState && !$("errorMessage")) {
+
+        const paragraph =
+            errorState.querySelector("p");
+
+        if (paragraph) {
+
+            paragraph.textContent = message;
+
+        }
+
+    }
+
+}
+
+
+// ========================================
+// FORM MESSAGES
+// ========================================
+
+function showMessage(message, type = "error") {
+
+    let element = $("formMessage");
+
+    if (!element && $("bookingForm")) {
+
+        element = document.createElement("div");
+
+        element.id = "formMessage";
+
+        element.setAttribute("role", "alert");
+
+        $("bookingForm").prepend(element);
+
+    }
+
+    if (!element) return;
+
+    element.hidden = false;
+
+    element.className = `form-message ${type}`;
+
+    element.textContent = message;
+
+}
+
+
+function clearMessage() {
+
+    const element = $("formMessage");
+
+    if (element) {
+
+        element.textContent = "";
+
+        element.hidden = true;
+
+    }
+
+}
+
+
+// ========================================
+// SUBMIT BUTTON STATE
+// ========================================
+
+function updateSubmitButton() {
+
+    const button = $("submitBookingBtn");
+
+    if (!button) return;
+
+    button.disabled =
+
+        isSubmitting
+
+        || isSubmitted
+
+        || !isLive
+
+        || !selectedGoat
+
+        || selectedGoat.status !== "Available";
+
+    button.textContent = isSubmitting
+
+        ? "Submitting Request..."
+
+        : "Submit Booking Request";
+
+}
+
+
+// ========================================
+// GOAT IMAGE
+// ========================================
+
+function renderGoatImage(goat) {
+
+    const element = $("goatImage");
+
+    if (!element) return;
+
+    const url = safeImageURL(goat.imageUrl);
+
+    if (element instanceof HTMLImageElement) {
+
+        if (url) {
+
+            element.src = url;
+
+            element.alt = goat.name || "Sirohi Goat";
+
+            element.hidden = false;
+
+        } else {
+
+            element.removeAttribute("src");
+
+            element.hidden = true;
+
+        }
+
+        element.onerror = () => {
+
+            element.hidden = true;
+
+        };
+
+        return;
+
+    }
+
+    element.replaceChildren();
+
+    if (!url) {
+
+        const placeholder =
+            document.createElement("div");
+
+        placeholder.className = "image-placeholder";
+
+        placeholder.textContent = "🐐";
+
+        element.appendChild(placeholder);
+
+        return;
+
+    }
+
+    const image = document.createElement("img");
+
+    image.src = url;
+
+    image.alt = goat.name || "Sirohi Goat";
+
+    image.onerror = () => {
+
+        const placeholder =
+            document.createElement("div");
+
+        placeholder.className = "image-placeholder";
+
+        placeholder.textContent = "🐐";
+
+        image.replaceWith(placeholder);
+
+    };
+
+    element.appendChild(image);
+
+}
+
+
+// ========================================
+// DISPLAY GOAT DETAILS
+// ========================================
+
+function renderGoat(goat) {
+
+    setText("goatName", goat.name);
+
+    setText("goatBreed", `${goat.breed} Breed`);
+
+    setText("goatGender", goat.gender);
+
+    setText("goatAge", `${goat.age} Months`);
+
+    setText("goatWeight", `${goat.weight} KG`);
+
+    setText("goatPrice", money(goat.price));
+
+    setText("goatDescription", goat.description || "");
+
+    setText("goatStatus", goat.status);
+
+    setText("goatBreedValue", goat.breed);
+
+    const idElement = $("goatId");
+
+    if (idElement) {
+
+        if (idElement instanceof HTMLInputElement) {
+
+            idElement.value = goat.id;
+
+        } else {
+
+            idElement.textContent = goat.id;
+
+        }
+
+    }
+
+    const status = $("goatStatus");
+
+    if (status) {
+
+        const statusClass = {
+
+            Available: "available",
+
+            Booked: "booked",
+
+            Sold: "sold"
+
+        }[goat.status] || "";
+
+        status.className =
+            `status-badge ${statusClass}`;
+
+    }
+
+    renderGoatImage(goat);
+
+    updateBookingSummary();
+
+    updateSubmitButton();
+
+}
+
+
+// ========================================
+// BOOKING SUMMARY
+// ========================================
+
+function updateBookingSummary() {
+
+    if (!selectedGoat) return;
+
+    setText("summaryGoatName", selectedGoat.name);
+
+    setText("summaryGoat", selectedGoat.name);
+
+    setText("summaryPrice", money(selectedGoat.price));
+
+    setText("summaryGoatPrice", money(selectedGoat.price));
+
+    setText("summaryTotal", money(selectedGoat.price));
+
+    setText("summaryTransport", "To be confirmed");
+
+    setText("summaryStatus", "Pending Approval");
+
+}
+
+
+// ========================================
+// LOAD GOAT FROM FIREBASE
+// ========================================
+
+function loadGoat() {
+
+    showLoading();
+
+    if (
+
+        !goatId
+
+        || goatId.includes("/")
+
+        || goatId.length > 150
+
+    ) {
+
+        showError(
+
+            "No valid goat selected. Please select a goat from our Live Collection."
+
+        );
+
+        return;
+
+    }
+
+    if (unsubscribeGoat) {
+
+        unsubscribeGoat();
+
+    }
+
+    const goatRef = doc(
+
+        db,
+
+        COLLECTIONS.GOATS,
+
+        goatId
+
+    );
+
+    unsubscribeGoat = onSnapshot(
+
+        goatRef,
+
+        { includeMetadataChanges: true },
+
+        snapshot => {
+
+            if (isSubmitted) return;
+
+            isLive = !snapshot.metadata.fromCache;
+
+            if (!snapshot.exists()) {
+
+                selectedGoat = null;
+
+                showError(
+
+                    "This goat is no longer listed in our collection."
+
+                );
+
+                return;
+
+            }
+
+            selectedGoat = {
+
+                ...snapshot.data(),
+
+                id: snapshot.id
+
+            };
+
+            if (selectedGoat.status !== "Available") {
+
+                showError(
+
+                    `This goat is currently ${selectedGoat.status}. Please select another available goat.`
+
+                );
+
+                return;
+
+            }
+
+            showBooking();
+
+            renderGoat(selectedGoat);
+
+            if (!isLive) {
+
+                showMessage(
+
+                    "Waiting for live availability verification.",
+
+                    "warning"
+
+                );
+
+            } else if (!isSubmitting) {
+
+                clearMessage();
+
+            }
+
+        },
+
+        error => {
+
+            console.error("Goat loading error:", error);
+
+            isLive = false;
+
+            selectedGoat = null;
+
+            updateSubmitButton();
+
+            showError(
+
+                "Unable to load goat details. Please check your connection and try again."
+
+            );
+
+        }
+
+    );
+
+}
+
+
+// ========================================
+// CUSTOMER VALIDATION
+// ========================================
+
+function validateForm() {
+
+    const customer = {
+
+        name: getValue("customerName"),
+
+        phone: getValue("customerPhone"),
+
+        whatsapp: getValue("customerWhatsApp"),
+
+        state: getValue("customerState"),
+
+        district: getValue("customerDistrict"),
+
+        city: getValue("customerCity"),
+
+        pincode: getValue("customerPincode"),
+
+        transportMethod: getValue("transportMethod"),
+
+        purchasePurpose: getValue("purchasePurpose"),
+
+        message: getValue("customerMessage")
+
+    };
+
+
+    if (customer.name.length < 2
+
+        || customer.name.length > 100) {
+
+        throw new Error(
+
+            "Please enter a valid customer name."
+
+        );
+
+    }
+
+
+    if (!/^[6-9]\d{9}$/.test(customer.phone)) {
+
+        throw new Error(
+
+            "Please enter a valid 10-digit Indian mobile number."
+
+        );
+
+    }
+
+
+    if (
+
+        customer.whatsapp
+
+        && !/^[6-9]\d{9}$/.test(customer.whatsapp)
+
+    ) {
+
+        throw new Error(
+
+            "Please enter a valid WhatsApp number."
+
+        );
+
+    }
+
+
+    if (!customer.whatsapp) {
+
+        customer.whatsapp = customer.phone;
+
+    }
+
+
+    if (!customer.state) {
+
+        throw new Error("Please select your state.");
+
+    }
+
+
+    if (!customer.district) {
+
+        throw new Error("Please enter your district.");
+
+    }
+
+
+    if (!customer.city) {
+
+        throw new Error("Please enter your city or village.");
+
+    }
+
+
+    if (!/^[1-9]\d{5}$/.test(customer.pincode)) {
+
+        throw new Error(
+
+            "Please enter a valid 6-digit PIN code."
+
+        );
+
+    }
+
+
+    if (!customer.transportMethod) {
+
+        throw new Error(
+
+            "Please select a transportation method."
+
+        );
+
+    }
+
+
+    if (!customer.purchasePurpose) {
+
+        throw new Error(
+
+            "Please select your purchase purpose."
+
+        );
+
+    }
+
+
+    if (customer.message.length > 1000) {
+
+        throw new Error(
+
+            "Please keep your message within 1000 characters."
+
+        );
+
+    }
+
+
+    if (
+
+        [
+
+            customer.state,
+
+            customer.district,
+
+            customer.city,
+
+            customer.transportMethod,
+
+            customer.purchasePurpose
+
+        ].some(value => value.length > 150)
+
+    ) {
+
+        throw new Error(
+
+            "One or more fields exceed the allowed length."
+
+        );
+
+    }
+
+
+    if (!$("acceptTerms")?.checked) {
+
+        throw new Error(
+
+            "Please accept the booking terms and conditions."
+
+        );
+
+    }
+
+    return customer;
+
+}
+
+
+// ========================================
+// SUBMIT BOOKING REQUEST
+// ========================================
+
+async function submitBooking(event) {
+
+    event.preventDefault();
+
+    if (isSubmitting || isSubmitted) return;
+
+    clearMessage();
+
+    let customer;
+
+    try {
+
+        customer = validateForm();
+
+    } catch (error) {
+
+        showMessage(error.message);
+
+        return;
+
+    }
+
+
+    if (!selectedGoat || !isLive) {
+
+        showMessage(
+
+            "Live goat availability could not be verified."
+
+        );
+
+        return;
+
+    }
+
+
+    isSubmitting = true;
+
+    updateSubmitButton();
+
+
+    try {
+
+        // Verify current availability from server.
+
+        const goatRef = doc(
+
+            db,
+
+            COLLECTIONS.GOATS,
+
+            selectedGoat.id
+
+        );
+
+        const latestSnapshot =
+            await getDocFromServer(goatRef);
+
+
+        if (!latestSnapshot.exists()) {
+
+            throw new Error(
+
+                "This goat is no longer available."
+
+            );
+
+        }
+
+
+        const latestGoat = {
+
+            ...latestSnapshot.data(),
+
+            id: latestSnapshot.id
+
+        };
+
+
+        if (latestGoat.status !== "Available") {
+
+            throw new Error(
+
+                "This goat has already been booked or sold."
+
+            );
+
+        }
+
+
+        const price = Number(latestGoat.price);
+
+        if (!Number.isFinite(price) || price <= 0) {
+
+            throw new Error(
+
+                "Please contact the farm to confirm the goat price."
+
+            );
+
+        }
+
+
+        if (price !== Number(selectedGoat.price)) {
+
+            selectedGoat = latestGoat;
+
+            renderGoat(selectedGoat);
+
+            throw new Error(
+
+                "The goat price has changed. Please review the updated price and submit again."
+
+            );
+
+        }
+
+
+        // Generate a unique Firestore document ID.
+        // Reuse this ID if submission is retried.
+
+        if (!requestRef) {
+
+            requestRef = doc(
+
+                collection(db, REQUEST_COLLECTION)
+
+            );
+
+        }
+
+
+        const requestId = requestRef.id;
+
+
+        // Prepare booking request data.
+
+        const bookingRequest = {
+
+            requestId: requestId,
+
+            goatId: latestGoat.id,
+
+            goatName: latestGoat.name || "",
+
+            breed: latestGoat.breed || "",
+
+            gender: latestGoat.gender || "",
+
+            goatPrice: price,
+
+            customerName: customer.name,
+
+            customerPhone: customer.phone,
+
+            customerWhatsApp: customer.whatsapp,
+
+            customerState: customer.state,
+
+            customerDistrict: customer.district,
+
+            customerCity: customer.city,
+
+            customerPincode: customer.pincode,
+
+            transportMethod: customer.transportMethod,
+
+            purchasePurpose: customer.purchasePurpose,
+
+            customerMessage: customer.message,
+
+            termsAccepted: true,
+
+            status: "Pending Approval",
+
+            paymentStatus: "Unpaid",
+
+            source: "Online Booking",
+
+            createdAt: serverTimestamp()
+
+        };
+
+
+        // Save customer request.
+        // Do not modify goat inventory.
+
+        await setDoc(
+
+            requestRef,
+
+            bookingRequest
+
+        );
+
+
+        isSubmitted = true;
+
+        if (unsubscribeGoat) {
+
+            unsubscribeGoat();
+
+            unsubscribeGoat = null;
+
+        }
+
+        showSuccess(
+
+            requestId,
+
+            customer,
+
+            latestGoat
+
+        );
+
+
+    } catch (error) {
+
+        console.error("Booking request error:", error);
+
+        if (error.code === "permission-denied") {
+
+            showMessage(
+
+                "Booking submission is not permitted yet. Please contact the farm."
+
+            );
+
+        } else {
+
+            showMessage(
+
+                error.message
+
+                || "Unable to submit booking request. Please try again."
+
+            );
+
+        }
+
+    } finally {
+
+        isSubmitting = false;
+
+        updateSubmitButton();
+
+    }
+
+}
+
+
+// ========================================
+// BOOKING SUCCESS
+// ========================================
+
+function showSuccess(requestId, customer, goat) {
+
+    setHidden("loadingState", true);
+
+    setHidden("errorState", true);
+
+    setHidden("bookingContent", true);
+
+    setHidden("successState", false);
+
+
+    setText("requestId", requestId);
+
+    setText("successRequestId", requestId);
+
+    setText("successCustomerName", customer.name);
+
+    setText("successGoatName", goat.name);
+
+    setText("successPrice", money(goat.price));
+
+    setText("successGoatPrice", money(goat.price));
+
+    setText("successStatus", "Pending Approval");
+
+
+    const message = `Namaste ${FARM.name},
+
+I have submitted a goat booking request.
+
+Booking Request ID: ${requestId}
+
+Customer Name: ${customer.name}
+
+Goat Name: ${goat.name}
+
+Goat Price: ${money(goat.price)}
+
+Location: ${customer.city}, ${customer.district}, ${customer.state}
+
+Transportation: ${customer.transportMethod}
+
+Booking Status: Pending Approval
+
+Please confirm availability and further booking details.
+
+Thank you.`;
+
+    const whatsappButton = $("successWhatsApp");
+
+    if (whatsappButton) {
+
+        whatsappButton.href = whatsappURL(message);
+
+        whatsappButton.target = "_blank";
+
+        whatsappButton.rel = "noopener noreferrer";
+
+    }
+
+
+    window.scrollTo({
+
+        top: 0,
+
+        behavior: "smooth"
+
+    });
+
+}
+
+
+// ========================================
+// COPY REQUEST ID
+// ========================================
+
+async function copyRequestId() {
+
+    const requestId =
+
+        $("requestId")?.textContent
+
+        || $("successRequestId")?.textContent;
+
+    if (!requestId) return;
+
+    try {
+
+        await navigator.clipboard.writeText(
+
+            requestId.trim()
+
+        );
+
+        const button =
+
+            $("copyRequestId")
+
+            || $("copyRequestIdBtn");
+
+        if (button) {
+
+            button.textContent = "✓ Copied";
+
+            setTimeout(() => {
+
+                button.textContent = "Copy ID";
+
+            }, 2000);
+
+        }
+
+    } catch {
+
+        alert(`Booking Request ID: ${requestId}`);
+
+    }
+
+}
+
+
+// ========================================
+// MOBILE NUMBER INPUT
+// ========================================
+
+[
+
+    "customerPhone",
+
+    "customerWhatsApp",
+
+    "customerPincode"
+
+].forEach(id => {
+
+    const element = $(id);
+
+    if (!element) return;
+
+    element.addEventListener("input", () => {
+
+        const maxLength =
+
+            id === "customerPincode" ? 6 : 10;
+
+        element.value = element.value
+
+            .replace(/\D/g, "")
+
+            .slice(0, maxLength);
+
+    });
+
+});
+
+
+// ========================================
+// NETWORK CONNECTION
+// ========================================
+
+window.addEventListener("offline", () => {
+
+    isLive = false;
+
+    updateSubmitButton();
+
+    if (!isSubmitted) {
+
+        showMessage(
+
+            "You are offline. Please reconnect to submit your request.",
+
+            "warning"
+
+        );
+
+    }
+
+});
+
+
+window.addEventListener("online", () => {
+
+    if (!isSubmitted && !isSubmitting) {
+
+        loadGoat();
+
+    }
+
+});
+
+
+// ========================================
+// EVENT LISTENERS
+// ========================================
+
+$("bookingForm")?.addEventListener(
+
+    "submit",
+
+    submitBooking
+
+);
+
+
+$("copyRequestId")?.addEventListener(
+
+    "click",
+
+    copyRequestId
+
+);
+
+
+$("copyRequestIdBtn")?.addEventListener(
+
+    "click",
+
+    copyRequestId
+
+);
+
+
+$("retryButton")?.addEventListener(
+
+    "click",
+
+    loadGoat
+
+);
+
+
+$("transportMethod")?.addEventListener(
+
+    "change",
+
+    updateBookingSummary
+
+);
+
+
+// ========================================
+// COPYRIGHT YEAR
+// ========================================
+
+setText(
+
+    "currentYear",
+
+    new Date().getFullYear()
+
+);
+
+
+// ========================================
+// INITIALIZE APPLICATION
+// ========================================
+
+setupContactLinks();
+
+loadGoat();
+
+
+// ========================================
+// END OF BOOKING.JS
+// ========================================
