@@ -2128,6 +2128,181 @@ img.goat-image {
     }
 
 }
+/* ========================================
+   ONLINE BOOKING BUTTON
+   VERSION 1.1.0
+======================================== */
+
+.booking-button {
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 100%;
+    min-height: 48px;
+
+    padding: 14px 18px;
+
+    box-sizing: border-box;
+
+    background: linear-gradient(
+        135deg,
+        #d4af37,
+        #f1ce63
+    );
+
+    color: #123b2d;
+
+    font-size: 16px;
+    font-weight: 800;
+
+    text-align: center;
+    text-decoration: none;
+
+    border: 1px solid #d4af37;
+    border-radius: 12px;
+
+    cursor: pointer;
+
+    transition: all 0.25s ease;
+
+    box-shadow:
+        0 5px 15px rgba(212, 175, 55, 0.20);
+
+}
+
+.booking-button:hover {
+
+    background: #c9a227;
+
+    color: #123b2d;
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 8px 20px rgba(212, 175, 55, 0.30);
+
+}
+
+.booking-button:active {
+
+    transform: scale(0.98);
+
+}
+
+.booking-button:focus-visible {
+
+    outline: 3px solid #123b2d;
+
+    outline-offset: 3px;
+
+}
+
+
+/* ========================================
+   GOAT ACTION BUTTONS
+======================================== */
+
+.goat-actions {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-top: 20px;
+
+}
+
+.goat-actions .booking-button {
+
+    grid-column: 1 / -1;
+
+    order: -1;
+
+}
+
+.goat-actions .details-button,
+.goat-actions .whatsapp-button,
+.goat-actions .call-button,
+.goat-actions .unavailable-button {
+
+    min-height: 48px;
+
+    box-sizing: border-box;
+
+}
+
+
+/* ========================================
+   BOOKING BUTTON INSIDE MODAL
+======================================== */
+
+#goatModal .booking-button {
+
+    min-height: 56px;
+
+    font-size: 18px;
+
+}
+
+#goatModal {
+
+    max-height: 85vh;
+
+    overflow-y: auto;
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE
+======================================== */
+
+@media (max-width: 480px) {
+
+    .goat-actions {
+
+        grid-template-columns: 1fr;
+
+        gap: 10px;
+
+    }
+
+    .booking-button {
+
+        font-size: 16px;
+
+        min-height: 50px;
+
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION SUPPORT
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    .booking-button {
+
+        transition: none;
+
+    }
+
+    .booking-button:hover,
+    .booking-button:active {
+
+        transform: none;
+
+    }
+
+}
 
 
 /* ========================================
