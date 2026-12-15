@@ -138,6 +138,25 @@ function whatsappURL(message) {
     return `https://wa.me/${FARM.whatsapp}?text=${encodeURIComponent(message)}`;
 
 }
+// ========================================
+// ONLINE BOOKING URL
+// ========================================
+
+function goatBookingURL(goat) {
+
+    const url = new URL(
+        "./booking.html",
+        window.location.href
+    );
+
+    url.searchParams.set(
+        "goatId",
+        goat.id
+    );
+
+    return url.href;
+
+}
 
 
 function generalWhatsAppURL() {
@@ -596,27 +615,55 @@ function createGoatCard(goat) {
 
     <article class="goat-card">
 
-        <div class="goat-image">
+        <div class="goat-actions">
 
-            ${goatImage(goat)}
+    <button
+        type="button"
+        class="details-button"
+        data-goat-id="${escapeHTML(goat.id)}">
 
-            ${goat.featured === true ? `
+        View Details
 
-                <span class="featured-badge">
+    </button>
 
-                    ⭐ Featured
+    ${available ? `
 
-                </span>
+        <a
+            class="booking-button"
+            href="${escapeHTML(goatBookingURL(goat))}">
 
-            ` : ""}
+            📋 Book Now
 
-            <span class="status-badge ${getStatusClass(goat.status)}">
+        </a>
 
-                ${escapeHTML(goat.status)}
+        ${whatsapp ? `
 
-            </span>
+            <a
+                class="whatsapp-button"
+                href="${escapeHTML(whatsapp)}"
+                target="_blank"
+                rel="noopener noreferrer">
 
-        </div>
+                💬 WhatsApp Enquiry
+
+            </a>
+
+        ` : ""}
+
+    ` : `
+
+        <button
+            type="button"
+            class="unavailable-button"
+            disabled>
+
+            ${escapeHTML(goat.status)}
+
+        </button>
+
+    `}
+
+</div>
 
         <div class="goat-details">
 
@@ -1232,33 +1279,56 @@ function openGoatModal(id) {
 
         <div class="goat-actions">
 
-            ${goat.status === "Available" && whatsapp ? `
+    ${goat.status === "Available" ? `
 
-                <a
-                    class="whatsapp-button"
-                    href="${escapeHTML(whatsapp)}"
-                    target="_blank"
-                    rel="noopener noreferrer">
+        <a
+            class="booking-button"
+            href="${escapeHTML(goatBookingURL(goat))}">
 
-                    💬 WhatsApp Enquiry
+            📋 Book This Goat
 
-                </a>
+        </a>
 
-            ` : ""}
+        ${whatsapp ? `
 
-            ${/^\+91\d{10}$/.test(FARM.phone) ? `
+            <a
+                class="whatsapp-button"
+                href="${escapeHTML(whatsapp)}"
+                target="_blank"
+                rel="noopener noreferrer">
 
-                <a
-                    class="call-button"
-                    href="tel:${FARM.phone}">
+                💬 WhatsApp Enquiry
 
-                    📞 Call Farm
+            </a>
 
-                </a>
+        ` : ""}
 
-            ` : ""}
+    ` : `
 
-        </div>
+        <button
+            type="button"
+            class="unavailable-button"
+            disabled>
+
+            ${escapeHTML(goat.status)}
+
+        </button>
+
+    `}
+
+    ${/^\+91\d{10}$/.test(FARM.phone) ? `
+
+        <a
+            class="call-button"
+            href="tel:${FARM.phone}">
+
+            📞 Call Farm
+
+        </a>
+
+    ` : ""}
+
+</div>
 
     `;
 
