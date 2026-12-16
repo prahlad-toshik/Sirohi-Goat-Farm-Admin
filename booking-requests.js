@@ -1,0 +1,1384 @@
+// ========================================
+// SIROHI GOAT FARM & BREEDING SETUP
+// ADMIN BOOKING REQUEST MANAGEMENT
+// VERSION 1.0.0
+// FILE: booking-requests.js
+// ========================================
+
+import {
+    auth,
+    db,
+    ADMIN_UID,
+    COLLECTIONS
+} from "./firebase-config.js";
+
+import {
+    collection,
+    doc,
+    onSnapshot,
+    runTransaction,
+    serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+import {
+    onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+
+
+// ========================================
+// GLOBAL VARIABLES
+// ========================================
+
+const $ = id => document.getElementById(id);
+
+const REQUEST_COLLECTION =
+    COLLECTIONS.BOOKING_REQUESTS
+    || "bookingRequests";
+
+let requests = [];
+
+let unsubscribeRequests = null;
+
+let requestsLoaded = false;
+
+const processingRequests = new Set();
+
+
+// ========================================
+// SECURITY
+// ========================================
+
+function isAdmin() {
+
+    return auth.currentUser?.uid === ADMIN_UID;
+
+}
+
+function requireAdmin() {
+
+    if (!isAdmin()) {
+
+        throw new Error("Unauthorized access.");
+
+    }
+
+}
+
+
+// ========================================
+// HELPER FUNCTIONS
+// ========================================
+
+function escapeHTML(value) {
+
+    return String(value ?? "").replace(
+
+        /[&<>"']/g,
+
+        char => ({
+
+            "&": "&amp;",
+
+            "<": "&lt;",
+
+            ">": "&gt;",
+
+            '"': "&quot;",
+
+            "'": "&#39;"
+
+        })[char]
+
+    );
+
+}
+
+function setText(id, value) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.textContent = value;
+
+    }
+
+}
+
+function money(value) {
+
+    return new Intl.NumberFormat("en-IN", {
+
+        style: "currency",
+
+        currency: "INR",
+
+        maximumFractionDigits: 2
+
+    }).format(Number(value) || 0);
+
+}
+
+function validMobile(value) {
+
+    return /^[6-9]\d{9}$/.test(
+
+        String(value || "")
+
+    );
+
+}
+
+function timestampValue(value) {
+
+    return value?.toMillis?.() || 0;
+
+}
+
+function formatDate(value) {
+
+    return value?.toDate?.().toLocaleString(
+
+        "en-IN"
+
+    ) || "Pending";
+
+}
+
+function customerLocation(request) {
+
+    return [
+
+        request.customerCity,
+
+        request.customerDistrict,
+
+        request.customerState,
+
+        request.customerPincode
+
+    ].filter(Boolean).join(", ");
+
+}
+
+
+// ========================================
+// MESSAGES
+// ========================================
+
+function showMessage(message, error = false) {
+
+    const element =
+
+        $("requestMessage")
+
+        || $("appMessage");
+
+    if (!element) return;
+
+    element.textContent = message;
+
+    element.style.color = error
+
+        ? "#dc2626"
+
+        : "#15803d";
+
+}
+
+
+// ========================================
+// STOP REQUEST LISTENER
+// ========================================
+
+export function stopBookingRequests() {
+
+    if (unsubscribeRequests) {
+
+        unsubscribeRequests();
+
+        unsubscribeRequests = null;
+
+    }
+
+    requests = [];
+
+    requestsLoaded = false;
+
+    updateCounters();
+
+    const container = $("requestList");
+
+    if (container) {
+
+        container.replaceChildren();
+
+    }
+
+    setText(
+
+        "requestConnectionStatus",
+
+        "Disconnected"
+
+    );
+
+}
+
+
+// ========================================
+// LOAD ONLINE REQUESTS
+// ========================================
+
+export function loadBookingRequests() {
+
+    if (!isAdmin()) return;
+
+    if (unsubscribeRequests) {
+
+        unsubscribeRequests();
+
+        unsubscribeRequests = null;
+
+    }
+
+    requestsLoaded = false;
+
+    setText(
+
+        "requestConnectionStatus",
+
+        "Connecting..."
+
+    );
+
+    const container = $("requestList");
+
+    if (container) {
+
+        container.innerHTML =
+
+            "<p>Loading booking requests...</p>";
+
+    }
+
+    unsubscribeRequests = onSnapshot(
+
+        collection(db, REQUEST_COLLECTION),
+
+        { includeMetadataChanges: true },
+
+        snapshot => {
+
+            if (!isAdmin()) return;
+
+            requests = snapshot.docs.map(item => ({
+
+                ...item.data(),
+
+                id: item.id
+
+            }));
+
+            requestsLoaded =
+
+                !snapshot.metadata.fromCache;
+
+            setText(
+
+                "requestConnectionStatus",
+
+                requestsLoaded
+
+                    ? "🟢 Live Connected"
+
+                    : "🟠 Cached Data"
+
+            );
+
+            updateCounters();
+
+            renderRequests();
+
+        },
+
+        error => {
+
+            console.error(
+
+                "Booking request listener:",
+
+                error
+
+            );
+
+            requestsLoaded = false;
+
+            setText(
+
+                "requestConnectionStatus",
+
+                "🔴 Connection Error"
+
+            );
+
+            if (container) {
+
+                container.textContent =
+
+                    "Unable to load booking requests.";
+
+            }
+
+            showMessage(
+
+                error.message,
+
+                true
+
+            );
+
+        }
+
+    );
+
+}
+
+
+// ========================================
+// DASHBOARD COUNTERS
+// ========================================
+
+function updateCounters() {
+
+    const pending = requests.filter(
+
+        item => item.status === "Pending Approval"
+
+    ).length;
+
+    const approved = requests.filter(
+
+        item => item.status === "Approved"
+
+    ).length;
+
+    const rejected = requests.filter(
+
+        item => item.status === "Rejected"
+
+    ).length;
+
+    setText("totalRequests", requests.length);
+
+    setText("pendingRequests", pending);
+
+    setText("approvedRequests", approved);
+
+    setText("rejectedRequests", rejected);
+
+    setText(
+
+        "requestCountBadge",
+
+        pending
+
+    );
+
+}
+
+
+// ========================================
+// SEARCH AND FILTER
+// ========================================
+
+function getFilteredRequests() {
+
+    const search = (
+
+        $("searchRequest")?.value || ""
+
+    ).trim().toLowerCase();
+
+    const status =
+
+        $("requestStatusFilter")?.value || "";
+
+    const sort =
+
+        $("requestSort")?.value || "latest";
+
+    const filtered = requests.filter(request => {
+
+        const searchable = [
+
+            request.customerName,
+
+            request.customerPhone,
+
+            request.goatName,
+
+            request.requestId,
+
+            request.id,
+
+            request.customerCity,
+
+            request.customerState
+
+        ].join(" ").toLowerCase();
+
+        return (
+
+            (!search || searchable.includes(search))
+
+            && (!status || request.status === status)
+
+        );
+
+    });
+
+    filtered.sort((a, b) => {
+
+        if (sort === "oldest") {
+
+            return timestampValue(a.createdAt)
+
+                - timestampValue(b.createdAt);
+
+        }
+
+        if (sort === "priceHigh") {
+
+            return Number(b.goatPrice)
+
+                - Number(a.goatPrice);
+
+        }
+
+        if (sort === "priceLow") {
+
+            return Number(a.goatPrice)
+
+                - Number(b.goatPrice);
+
+        }
+
+        return timestampValue(b.createdAt)
+
+            - timestampValue(a.createdAt);
+
+    });
+
+    return filtered;
+
+}
+
+
+// ========================================
+// DISPLAY REQUESTS
+// ========================================
+
+function renderRequests() {
+
+    const container = $("requestList");
+
+    if (!container) return;
+
+    const filtered = getFilteredRequests();
+
+    setText(
+
+        "requestResultsCount",
+
+        `Showing ${filtered.length} of ${requests.length} requests`
+
+    );
+
+    if (!filtered.length) {
+
+        container.innerHTML = `
+
+            <div class="goat-card"
+
+                 style="padding:30px;text-align:center;">
+
+                <h2>📋 No Booking Requests</h2>
+
+                <p>No matching requests found.</p>
+
+            </div>
+
+        `;
+
+        return;
+
+    }
+
+    container.innerHTML = filtered.map(request => {
+
+        const pending =
+
+            request.status === "Pending Approval";
+
+        const color = {
+
+            "Pending Approval": "#d97706",
+
+            Approved: "#15803d",
+
+            Rejected: "#dc2626"
+
+        }[request.status] || "#475569";
+
+        const whatsapp =
+
+            request.customerWhatsApp
+
+            || request.customerPhone;
+
+        const message = `Namaste ${request.customerName},
+
+Thank you for contacting Sirohi Goat Farm.
+
+Booking Request ID: ${request.id}
+
+Goat: ${request.goatName}
+
+Price: ${money(request.goatPrice)}
+
+Status: ${request.status}
+
+Sirohi Goat Farm & Breeding Setup
+
+https://sirohigoats.com/`;
+
+        const whatsappLink = validMobile(whatsapp)
+
+            ? `https://wa.me/91${whatsapp}?text=${encodeURIComponent(message)}`
+
+            : "";
+
+        const disabled =
+
+            !requestsLoaded
+
+            || processingRequests.has(request.id)
+
+                ? "disabled"
+
+                : "";
+
+        return `
+
+        <article class="goat-card"
+
+                 style="padding:22px;margin-bottom:18px;">
+
+            <h2>
+
+                ${escapeHTML(request.customerName)}
+
+            </h2>
+
+            <p>
+
+                <strong>Request ID:</strong>
+
+                ${escapeHTML(request.id)}
+
+            </p>
+
+            <p>
+
+                <strong>Status:</strong>
+
+                <strong style="color:${color}">
+
+                    ${escapeHTML(request.status)}
+
+                </strong>
+
+            </p>
+
+            <hr>
+
+            <h3>🐐 Goat Details</h3>
+
+            <p>
+
+                Goat: ${escapeHTML(request.goatName)}
+
+            </p>
+
+            <p>
+
+                Breed: ${escapeHTML(request.breed)}
+
+            </p>
+
+            <p>
+
+                Gender: ${escapeHTML(request.gender)}
+
+            </p>
+
+            <h2 style="color:#123d2e;">
+
+                ${money(request.goatPrice)}
+
+            </h2>
+
+            <hr>
+
+            <h3>👤 Customer Details</h3>
+
+            <p>
+
+                Mobile:
+
+                ${escapeHTML(request.customerPhone)}
+
+            </p>
+
+            <p>
+
+                WhatsApp:
+
+                ${escapeHTML(whatsapp)}
+
+            </p>
+
+            <p>
+
+                Location:
+
+                ${escapeHTML(customerLocation(request))}
+
+            </p>
+
+            <p>
+
+                Transportation:
+
+                ${escapeHTML(request.transportMethod)}
+
+            </p>
+
+            <p>
+
+                Purchase Purpose:
+
+                ${escapeHTML(request.purchasePurpose)}
+
+            </p>
+
+            <p>
+
+                Customer Message:
+
+                ${escapeHTML(request.customerMessage || "—")}
+
+            </p>
+
+            <p>
+
+                Submitted:
+
+                ${escapeHTML(formatDate(request.createdAt))}
+
+            </p>
+
+            ${request.bookingId ? `
+
+                <p>
+
+                    <strong>Booking ID:</strong>
+
+                    ${escapeHTML(request.bookingId)}
+
+                </p>
+
+            ` : ""}
+
+            ${request.rejectionReason ? `
+
+                <p style="color:#dc2626;">
+
+                    Reason:
+
+                    ${escapeHTML(request.rejectionReason)}
+
+                </p>
+
+            ` : ""}
+
+            <div class="form-actions"
+
+                 style="flex-wrap:wrap;gap:10px;">
+
+                ${whatsappLink ? `
+
+                    <a href="${escapeHTML(whatsappLink)}"
+
+                       target="_blank"
+
+                       rel="noopener noreferrer"
+
+                       style="
+
+                           background:#15803d;
+
+                           color:white;
+
+                           padding:12px 18px;
+
+                           border-radius:8px;
+
+                           text-decoration:none;
+
+                       ">
+
+                        💬 WhatsApp
+
+                    </a>
+
+                ` : ""}
+
+                ${validMobile(request.customerPhone) ? `
+
+                    <a href="tel:+91${escapeHTML(request.customerPhone)}"
+
+                       style="
+
+                           background:#123d2e;
+
+                           color:white;
+
+                           padding:12px 18px;
+
+                           border-radius:8px;
+
+                           text-decoration:none;
+
+                       ">
+
+                        📞 Call
+
+                    </a>
+
+                ` : ""}
+
+                ${pending ? `
+
+                    <button
+
+                        type="button"
+
+                        data-request-action="approve"
+
+                        data-id="${escapeHTML(request.id)}"
+
+                        ${disabled}
+
+                        style="background:#15803d;">
+
+                        ✔ Approve
+
+                    </button>
+
+                    <button
+
+                        type="button"
+
+                        data-request-action="reject"
+
+                        data-id="${escapeHTML(request.id)}"
+
+                        ${disabled}
+
+                        style="background:#dc2626;">
+
+                        ✖ Reject
+
+                    </button>
+
+                ` : ""}
+
+            </div>
+
+        </article>
+
+        `;
+
+    }).join("");
+
+}
+
+
+// ========================================
+// APPROVE BOOKING REQUEST
+// ========================================
+
+async function approveRequest(id) {
+
+    requireAdmin();
+
+    const requestRef = doc(
+
+        db,
+
+        REQUEST_COLLECTION,
+
+        id
+
+    );
+
+    const bookingRef = doc(
+
+        collection(db, COLLECTIONS.BOOKINGS)
+
+    );
+
+    await runTransaction(
+
+        db,
+
+        async transaction => {
+
+            const requestSnapshot =
+
+                await transaction.get(requestRef);
+
+            if (!requestSnapshot.exists()) {
+
+                throw new Error(
+
+                    "Booking request not found."
+
+                );
+
+            }
+
+            const request = requestSnapshot.data();
+
+            if (request.status !== "Pending Approval") {
+
+                throw new Error(
+
+                    "This request has already been processed."
+
+                );
+
+            }
+
+            if (
+
+                typeof request.goatId !== "string"
+
+                || !request.goatId
+
+                || request.goatId.includes("/")
+
+            ) {
+
+                throw new Error("Invalid goat ID.");
+
+            }
+
+            const goatRef = doc(
+
+                db,
+
+                COLLECTIONS.GOATS,
+
+                request.goatId
+
+            );
+
+            const goatSnapshot =
+
+                await transaction.get(goatRef);
+
+            if (!goatSnapshot.exists()) {
+
+                throw new Error(
+
+                    "Goat record no longer exists."
+
+                );
+
+            }
+
+            const goat = goatSnapshot.data();
+
+            if (
+
+                goat.status !== "Available"
+
+                || goat.activeBookingId
+
+            ) {
+
+                throw new Error(
+
+                    "This goat is already booked or sold."
+
+                );
+
+            }
+
+            const price = Number(goat.price);
+
+            if (
+
+                !Number.isFinite(price)
+
+                || price <= 0
+
+                || !Number.isSafeInteger(
+
+                    Math.round(price * 100)
+
+                )
+
+                || Math.abs(
+
+                    price * 100
+
+                    - Math.round(price * 100)
+
+                ) > 0.000001
+
+            ) {
+
+                throw new Error(
+
+                    "Invalid goat price."
+
+                );
+
+            }
+
+            if (price !== Number(request.goatPrice)) {
+
+                throw new Error(
+
+                    "Goat price has changed. Contact the customer before creating a new booking."
+
+                );
+
+            }
+
+            const name = String(
+
+                request.customerName || ""
+
+            ).trim();
+
+            const location = customerLocation(request);
+
+            if (
+
+                name.length < 2
+
+                || name.length > 100
+
+                || !validMobile(request.customerPhone)
+
+                || !location
+
+                || request.termsAccepted !== true
+
+            ) {
+
+                throw new Error(
+
+                    "Invalid customer request details."
+
+                );
+
+            }
+
+            // Create official booking.
+
+            transaction.set(bookingRef, {
+
+                requestId: id,
+
+                customerName: name,
+
+                customerPhone: request.customerPhone,
+
+                customerWhatsApp:
+
+                    validMobile(request.customerWhatsApp)
+
+                        ? request.customerWhatsApp
+
+                        : request.customerPhone,
+
+                customerLocation: location,
+
+                customerState: request.customerState || "",
+
+                customerDistrict: request.customerDistrict || "",
+
+                customerCity: request.customerCity || "",
+
+                customerPincode: request.customerPincode || "",
+
+                transportMethod: request.transportMethod || "",
+
+                purchasePurpose: request.purchasePurpose || "",
+
+                customerMessage: request.customerMessage || "",
+
+                goatId: request.goatId,
+
+                goatName: goat.name,
+
+                goatPrice: price,
+
+                advanceAmount: 0,
+
+                totalReceived: 0,
+
+                balanceAmount: price,
+
+                paymentStatus: "Unpaid",
+
+                payments: [],
+
+                status: "Pending",
+
+                source: "Online Booking",
+
+                createdAt: serverTimestamp(),
+
+                updatedAt: serverTimestamp()
+
+            });
+
+            // Reserve goat inventory.
+
+            transaction.update(goatRef, {
+
+                status: "Booked",
+
+                activeBookingId: bookingRef.id,
+
+                bookingCount:
+
+                    Number(goat.bookingCount || 0) + 1,
+
+                updatedAt: serverTimestamp()
+
+            });
+
+            // Update original customer request.
+
+            transaction.update(requestRef, {
+
+                status: "Approved",
+
+                bookingId: bookingRef.id,
+
+                approvedBy: auth.currentUser.uid,
+
+                approvedAt: serverTimestamp(),
+
+                updatedAt: serverTimestamp()
+
+            });
+
+        }
+
+    );
+
+    showMessage(
+
+        "Request approved successfully. Booking created and goat reserved."
+
+    );
+
+}
+
+
+// ========================================
+// REJECT BOOKING REQUEST
+// ========================================
+
+async function rejectRequest(id) {
+
+    requireAdmin();
+
+    const input = prompt(
+
+        "Enter the reason for rejecting this request:"
+
+    );
+
+    if (input === null) return;
+
+    const reason = input.trim();
+
+    if (!reason || reason.length > 500) {
+
+        throw new Error(
+
+            "Enter a rejection reason within 500 characters."
+
+        );
+
+    }
+
+    const requestRef = doc(
+
+        db,
+
+        REQUEST_COLLECTION,
+
+        id
+
+    );
+
+    await runTransaction(
+
+        db,
+
+        async transaction => {
+
+            const snapshot =
+
+                await transaction.get(requestRef);
+
+            if (!snapshot.exists()) {
+
+                throw new Error(
+
+                    "Request not found."
+
+                );
+
+            }
+
+            if (
+
+                snapshot.data().status
+
+                !== "Pending Approval"
+
+            ) {
+
+                throw new Error(
+
+                    "Request has already been processed."
+
+                );
+
+            }
+
+            transaction.update(requestRef, {
+
+                status: "Rejected",
+
+                rejectionReason: reason,
+
+                rejectedBy: auth.currentUser.uid,
+
+                rejectedAt: serverTimestamp(),
+
+                updatedAt: serverTimestamp()
+
+            });
+
+        }
+
+    );
+
+    showMessage(
+
+        "Booking request rejected successfully."
+
+    );
+
+}
+
+
+// ========================================
+// REQUEST ACTIONS
+// ========================================
+
+$("requestList")?.addEventListener(
+
+    "click",
+
+    async event => {
+
+        const button = event.target.closest(
+
+            "button[data-request-action]"
+
+        );
+
+        if (!button || !isAdmin()) return;
+
+        const id = button.dataset.id;
+
+        const action = button.dataset.requestAction;
+
+        if (processingRequests.has(id)) return;
+
+        if (!requestsLoaded) {
+
+            showMessage(
+
+                "Wait for live database connection.",
+
+                true
+
+            );
+
+            return;
+
+        }
+
+        processingRequests.add(id);
+
+        renderRequests();
+
+        try {
+
+            if (action === "approve") {
+
+                if (!confirm(
+
+                    "Approve this request and reserve the goat?"
+
+                )) return;
+
+                await approveRequest(id);
+
+            }
+
+            if (action === "reject") {
+
+                await rejectRequest(id);
+
+            }
+
+        } catch (error) {
+
+            console.error(error);
+
+            showMessage(
+
+                error.message,
+
+                true
+
+            );
+
+        } finally {
+
+            processingRequests.delete(id);
+
+            renderRequests();
+
+        }
+
+    }
+
+);
+
+
+// ========================================
+// FILTER EVENTS
+// ========================================
+
+$("searchRequest")?.addEventListener(
+
+    "input",
+
+    renderRequests
+
+);
+
+$("requestStatusFilter")?.addEventListener(
+
+    "change",
+
+    renderRequests
+
+);
+
+$("requestSort")?.addEventListener(
+
+    "change",
+
+    renderRequests
+
+);
+
+$("refreshRequestsBtn")?.addEventListener(
+
+    "click",
+
+    loadBookingRequests
+
+);
+
+$("resetRequestFilters")?.addEventListener(
+
+    "click",
+
+    () => {
+
+        if ($("searchRequest")) {
+
+            $("searchRequest").value = "";
+
+        }
+
+        if ($("requestStatusFilter")) {
+
+            $("requestStatusFilter").value = "";
+
+        }
+
+        if ($("requestSort")) {
+
+            $("requestSort").value = "latest";
+
+        }
+
+        renderRequests();
+
+    }
+
+);
+
+
+// ========================================
+// AUTHENTICATION STATE
+// ========================================
+
+onAuthStateChanged(auth, user => {
+
+    if (user && user.uid === ADMIN_UID) {
+
+        loadBookingRequests();
+
+    } else {
+
+        stopBookingRequests();
+
+    }
+
+});
+
+
+// ========================================
+// END OF BOOKING-REQUESTS.JS
+// ========================================
