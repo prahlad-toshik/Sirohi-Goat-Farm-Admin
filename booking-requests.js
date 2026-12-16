@@ -161,6 +161,44 @@ function customerLocation(request) {
 
 }
 
+// ========================================
+// REQUEST STATE MANAGEMENT
+// ========================================
+
+function setRequestState(state, message = "") {
+
+    const loading = $("requestLoading");
+    const empty = $("requestEmpty");
+    const error = $("requestError");
+    const list = $("requestList");
+
+    if (loading) {
+        loading.hidden = state !== "loading";
+    }
+
+    if (empty) {
+        empty.hidden = state !== "empty";
+    }
+
+    if (error) {
+        error.hidden = state !== "error";
+    }
+
+    if (list) {
+        list.hidden = state !== "ready";
+    }
+
+    if (state === "error") {
+
+        setText(
+            "requestErrorMessage",
+            message || "Unable to load booking requests."
+        );
+
+    }
+
+}
+
 
 // ========================================
 // MESSAGES
@@ -205,26 +243,31 @@ export function stopBookingRequests() {
 
     requestsLoaded = false;
 
+    processingRequests.clear();
+
     updateCounters();
 
-    const container = $("requestList");
+    $("requestList")?.replaceChildren();
 
-    if (container) {
+    $("requestDetailsModal")?.close();
 
-        container.replaceChildren();
-
-    }
+    $("rejectRequestModal")?.close();
 
     setText(
-
         "requestConnectionStatus",
-
         "Disconnected"
-
     );
 
-}
+    setText(
+        "requestResultCount",
+        "Not connected"
+    );
 
+    showMessage("");
+
+    setRequestState("loading");
+
+}
 
 // ========================================
 // LOAD ONLINE REQUESTS
@@ -244,23 +287,19 @@ export function loadBookingRequests() {
 
     requestsLoaded = false;
 
+    setRequestState("loading");
+
+    showMessage("");
+
     setText(
-
-        "requestConnectionStatus",
-
-        "Connecting..."
-
+        "requestResultCount",
+        "Loading booking requests..."
     );
 
-    const container = $("requestList");
-
-    if (container) {
-
-        container.innerHTML =
-
-            "<p>Loading booking requests...</p>";
-
-    }
+    setText(
+        "requestConnectionStatus",
+        "🟠 Connecting..."
+    );
 
     unsubscribeRequests = onSnapshot(
 
@@ -281,7 +320,6 @@ export function loadBookingRequests() {
             }));
 
             requestsLoaded =
-
                 !snapshot.metadata.fromCache;
 
             setText(
@@ -305,37 +343,31 @@ export function loadBookingRequests() {
         error => {
 
             console.error(
-
                 "Booking request listener:",
-
                 error
-
             );
 
             requestsLoaded = false;
 
+            requests = [];
+
+            updateCounters();
+
             setText(
-
                 "requestConnectionStatus",
-
                 "🔴 Connection Error"
-
             );
 
-            if (container) {
+            setText(
+                "requestResultCount",
+                "Unable to load requests"
+            );
 
-                container.textContent =
+            $("requestList")?.replaceChildren();
 
-                    "Unable to load booking requests.";
-
-            }
-
-            showMessage(
-
-                error.message,
-
-                true
-
+            setRequestState(
+                "error",
+                error.message
             );
 
         }
@@ -344,46 +376,51 @@ export function loadBookingRequests() {
 
 }
 
-
 // ========================================
-// DASHBOARD COUNTERS
+// DASHBOARD & REQUEST COUNTERS
 // ========================================
 
 function updateCounters() {
 
+    const total = requests.length;
+
     const pending = requests.filter(
-
         item => item.status === "Pending Approval"
-
     ).length;
 
     const approved = requests.filter(
-
         item => item.status === "Approved"
-
     ).length;
 
     const rejected = requests.filter(
-
         item => item.status === "Rejected"
-
     ).length;
 
-    setText("totalRequests", requests.length);
+    // Dashboard statistics
 
-    setText("pendingRequests", pending);
+    setText("totalRequestsCount", total);
+    setText("pendingRequestsCount", pending);
+    setText("approvedRequestsCount", approved);
+    setText("rejectedRequestsCount", rejected);
 
-    setText("approvedRequests", approved);
+    // Online Requests page statistics
 
-    setText("rejectedRequests", rejected);
+    setText("requestTotal", total);
+    setText("requestPending", pending);
+    setText("requestApproved", approved);
+    setText("requestRejected", rejected);
 
-    setText(
+    // Navigation notification badge
 
-        "requestCountBadge",
+    const badge = $("pendingRequestBadge");
 
-        pending
+    if (badge) {
 
-    );
+        badge.textContent = pending;
+
+        badge.hidden = pending === 0;
+
+    }
 
 }
 
@@ -396,16 +433,14 @@ function getFilteredRequests() {
 
     const search = (
 
-        $("searchRequest")?.value || ""
+        $("requestSearch")?.value || ""
 
     ).trim().toLowerCase();
 
     const status =
-
         $("requestStatusFilter")?.value || "";
 
     const sort =
-
         $("requestSort")?.value || "latest";
 
     const filtered = requests.filter(request => {
@@ -413,18 +448,16 @@ function getFilteredRequests() {
         const searchable = [
 
             request.customerName,
-
             request.customerPhone,
-
+            request.customerWhatsApp,
             request.goatName,
-
+            request.breed,
             request.requestId,
-
             request.id,
-
             request.customerCity,
-
-            request.customerState
+            request.customerDistrict,
+            request.customerState,
+            request.customerPincode
 
         ].join(" ").toLowerCase();
 
@@ -432,7 +465,9 @@ function getFilteredRequests() {
 
             (!search || searchable.includes(search))
 
-            && (!status || request.status === status)
+            &&
+
+            (!status || request.status === status)
 
         );
 
@@ -440,33 +475,29 @@ function getFilteredRequests() {
 
     filtered.sort((a, b) => {
 
-        if (sort === "oldest") {
+        switch (sort) {
 
-            return timestampValue(a.createdAt)
+            case "oldest":
 
-                - timestampValue(b.createdAt);
+                return timestampValue(a.createdAt)
+                    - timestampValue(b.createdAt);
+
+            case "price-high":
+
+                return (Number(b.goatPrice) || 0)
+                    - (Number(a.goatPrice) || 0);
+
+            case "price-low":
+
+                return (Number(a.goatPrice) || 0)
+                    - (Number(b.goatPrice) || 0);
+
+            default:
+
+                return timestampValue(b.createdAt)
+                    - timestampValue(a.createdAt);
 
         }
-
-        if (sort === "priceHigh") {
-
-            return Number(b.goatPrice)
-
-                - Number(a.goatPrice);
-
-        }
-
-        if (sort === "priceLow") {
-
-            return Number(a.goatPrice)
-
-                - Number(b.goatPrice);
-
-        }
-
-        return timestampValue(b.createdAt)
-
-            - timestampValue(a.createdAt);
 
     });
 
@@ -475,7 +506,7 @@ function getFilteredRequests() {
 }
 
 
-// ========================================
+// // ========================================
 // DISPLAY REQUESTS
 // ========================================
 
@@ -483,13 +514,13 @@ function renderRequests() {
 
     const container = $("requestList");
 
-    if (!container) return;
+    if (!container || !isAdmin()) return;
 
     const filtered = getFilteredRequests();
 
     setText(
 
-        "requestResultsCount",
+        "requestResultCount",
 
         `Showing ${filtered.length} of ${requests.length} requests`
 
@@ -497,23 +528,23 @@ function renderRequests() {
 
     if (!filtered.length) {
 
-        container.innerHTML = `
+        container.replaceChildren();
 
-            <div class="goat-card"
+        if (!requestsLoaded && !requests.length) {
 
-                 style="padding:30px;text-align:center;">
+            setRequestState("loading");
 
-                <h2>📋 No Booking Requests</h2>
+        } else {
 
-                <p>No matching requests found.</p>
+            setRequestState("empty");
 
-            </div>
-
-        `;
+        }
 
         return;
 
     }
+
+    setRequestState("ready");
 
     container.innerHTML = filtered.map(request => {
 
@@ -1292,41 +1323,33 @@ $("requestList")?.addEventListener(
 
 );
 
-
 // ========================================
 // FILTER EVENTS
 // ========================================
 
-$("searchRequest")?.addEventListener(
-
+$("requestSearch")?.addEventListener(
     "input",
-
     renderRequests
-
 );
 
 $("requestStatusFilter")?.addEventListener(
-
     "change",
-
     renderRequests
-
 );
 
 $("requestSort")?.addEventListener(
-
     "change",
-
     renderRequests
-
 );
 
 $("refreshRequestsBtn")?.addEventListener(
-
     "click",
-
     loadBookingRequests
+);
 
+$("retryRequestsBtn")?.addEventListener(
+    "click",
+    loadBookingRequests
 );
 
 $("resetRequestFilters")?.addEventListener(
@@ -1335,9 +1358,9 @@ $("resetRequestFilters")?.addEventListener(
 
     () => {
 
-        if ($("searchRequest")) {
+        if ($("requestSearch")) {
 
-            $("searchRequest").value = "";
+            $("requestSearch").value = "";
 
         }
 
