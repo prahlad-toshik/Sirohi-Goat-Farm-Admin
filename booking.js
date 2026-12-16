@@ -447,7 +447,8 @@ function renderGoat(goat) {
 
     setText("goatStatus", goat.status);
 
-    setText("goatBreedValue", goat.breed);
+    setText("goatBreedInfo", goat.breed || "—");
+    
 
     const idElement = $("goatId");
 
