@@ -45,7 +45,8 @@ const COLLECTIONS = Object.freeze({
     BOOKINGS: "bookings",
     SETTINGS: "settings",
     ADMINS: "admins",
-    BOOKING_REQUESTS: "bookingRequests"
+    BOOKING_REQUESTS: "bookingRequests",
+    BOOKING_LOCKS: "bookingLocks"
 });
 
 // Export Firebase Services
