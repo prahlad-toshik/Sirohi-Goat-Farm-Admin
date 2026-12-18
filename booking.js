@@ -873,11 +873,52 @@ async function submitBooking(event) {
 
     } catch (error) {
 
-        showMessage(error.message);
+    console.error(
 
-        return;
+        "Booking request error:",
+
+        error
+
+    );
+
+    if (error.code === "permission-denied") {
+
+        showMessage(
+
+            "Your booking request could not be submitted. " +
+            "You may already have an active request for this goat. " +
+            "Please contact our farm for assistance."
+
+        );
+
+    } else if (error.code === "unavailable") {
+
+        showMessage(
+
+            "Unable to connect to the booking server. " +
+            "Please check your internet connection and try again."
+
+        );
+
+    } else {
+
+        showMessage(
+
+            error.message
+
+            || "Unable to submit booking request. Please try again."
+
+        );
 
     }
+
+} finally {
+
+    isSubmitting = false;
+
+    updateSubmitButton();
+
+}
 
 
     if (!selectedGoat || !isLive) {
