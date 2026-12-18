@@ -32,8 +32,10 @@ import {
 const $ = id => document.getElementById(id);
 
 const REQUEST_COLLECTION =
-    COLLECTIONS.BOOKING_REQUESTS
-    || "bookingRequests";
+    COLLECTIONS.BOOKING_REQUESTS;
+
+const LOCK_COLLECTION =
+    COLLECTIONS.BOOKING_LOCKS;
 
 let requests = [];
 
