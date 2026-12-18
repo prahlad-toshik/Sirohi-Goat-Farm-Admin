@@ -983,6 +983,31 @@ async function approveRequest(id) {
 
             const goat = goatSnapshot.data();
 
+            // ========================================
+// VERIFY BOOKING LOCK
+// ========================================
+
+const lockRef = getBookingLockRef(request);
+
+const lockSnapshot =
+    await transaction.get(lockRef);
+
+if (
+
+    lockSnapshot.exists()
+
+    && lockSnapshot.data().requestId !== id
+
+) {
+
+    throw new Error(
+
+        "Booking lock belongs to another request."
+
+    );
+
+}
+
             if (
 
                 goat.status !== "Available"
