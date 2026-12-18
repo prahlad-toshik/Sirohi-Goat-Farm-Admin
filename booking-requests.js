@@ -1,7 +1,7 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN BOOKING REQUEST MANAGEMENT
-// VERSION 1.0.0
+// VERSION 1.1.0
 // FILE: booking-requests.js
 // ========================================
 
