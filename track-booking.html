@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <meta name="referrer"
+          content="no-referrer">
+
+    <meta name="theme-color"
+          content="#14532d">
+
+    <title>Track Booking | Sirohi Goat Farm</title>
+
+    <link rel="stylesheet"
+          href="./track-booking.css?v=1.0.0">
+
+</head>
+
+<body>
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <div class="brand">
+
+            <div class="brand-icon">🐐</div>
+
+            <div>
+
+                <h1>Sirohi Goat Farm</h1>
+
+                <p>Breeding & Farming Setup</p>
+
+            </div>
+
+        </div>
+
+        <a href="https://sirohigoats.com/"
+           class="home-btn">
+
+            ⌂ Home
+
+        </a>
+
+    </header>
+
+
+    <main class="container">
+
+
+        <!-- HERO SECTION -->
+
+        <section class="hero">
+
+            <span class="hero-icon">📦</span>
+
+            <h2>Track Your Booking</h2>
+
+            <h3>अपनी बुकिंग की स्थिति देखें</h3>
+
+            <p>
+
+                Check your booking request, approval,
+                payment and delivery progress.
+
+            </p>
+
+            <div class="trust-badge">
+
+                शुद्ध सिरोही • भरोसेमंद ब्रीडिंग
+
+            </div>
+
+        </section>
+
+
+        <!-- TRACKING FORM -->
+
+        <section class="card tracking-card">
+
+            <h2>Booking Details</h2>
+
+            <p class="subtitle">
+
+                Enter your booking credentials.
+
+            </p>
+
+            <form id="trackingForm">
+
+                <div class="form-group">
+
+                    <label for="requestId">
+
+                        Booking Request ID *
+
+                    </label>
+
+                    <input
+
+                        type="text"
+
+                        id="requestId"
+
+                        placeholder="Enter booking request ID"
+
+                        maxlength="150"
+
+                        autocomplete="off"
+
+                        required
+
+                    >
+
+                    <small>
+
+                        बुकिंग रिक्वेस्ट आईडी दर्ज करें।
+
+                    </small>
+
+                </div>
+
+
+                <div class="form-group">
+
+                    <label for="trackingCode">
+
+                        Private Tracking Code *
+
+                    </label>
+
+                    <input
+
+                        type="password"
+
+                        id="trackingCode"
+
+                        placeholder="Enter private tracking code"
+
+                        maxlength="128"
+
+                        autocomplete="off"
+
+                        required
+
+                    >
+
+                    <small>
+
+                        बुकिंग के समय प्राप्त निजी कोड दर्ज करें।
+
+                    </small>
+
+                </div>
+
+
+                <button type="submit"
+                        id="trackBtn"
+                        class="primary-btn">
+
+                    🔍 Track My Booking
+
+                </button>
+
+            </form>
+
+
+            <div id="trackingMessage"
+
+                 class="message"
+
+                 role="status"
+
+                 aria-live="polite"
+
+                 hidden>
+
+            </div>
+
+        </section>
+
+
+        <!-- LOADING -->
+
+        <section id="loadingSection"
+
+                 class="card loading-section"
+
+                 role="status"
+
+                 hidden>
+
+            <div class="spinner"></div>
+
+            <p>Fetching booking details...</p>
+
+            <small>कृपया प्रतीक्षा करें।</small>
+
+        </section>
+
+
+        <!-- BOOKING RESULT -->
+
+        <section id="bookingResult" hidden>
+
+
+            <!-- BOOKING STATUS -->
+
+            <div class="card status-card">
+
+                <div class="section-heading">
+
+                    <h2>Booking Status</h2>
+
+                    <span id="bookingStatus"
+                          class="status-badge">
+
+                        —
+
+                    </span>
+
+                </div>
+
+                <div class="info-grid">
+
+                    <div class="info-item">
+
+                        <span>Request ID</span>
+
+                        <strong id="resultRequestId">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                    <div class="info-item">
+
+                        <span>Booking ID</span>
+
+                        <strong id="resultBookingId">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                    <div class="info-item">
+
+                        <span>Request Date</span>
+
+                        <strong id="requestDate">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                    <div class="info-item">
+
+                        <span>Last Updated</span>
+
+                        <strong id="lastUpdated">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- BOOKING TIMELINE -->
+
+            <div class="card">
+
+                <h2>Booking Progress</h2>
+
+                <div class="timeline">
+
+                    <div id="stepRequested"
+                         class="timeline-step">
+
+                        <div class="step-icon">📝</div>
+
+                        <div>
+
+                            <h3>Request Submitted</h3>
+
+                            <p>बुकिंग अनुरोध प्राप्त हुआ</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="stepApproved"
+                         class="timeline-step">
+
+                        <div class="step-icon">✓</div>
+
+                        <div>
+
+                            <h3>Request Approved</h3>
+
+                            <p>बुकिंग अनुरोध स्वीकृत</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="stepPayment"
+                         class="timeline-step">
+
+                        <div class="step-icon">₹</div>
+
+                        <div>
+
+                            <h3>Payment Received</h3>
+
+                            <p>भुगतान प्राप्त हुआ</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="stepConfirmed"
+                         class="timeline-step">
+
+                        <div class="step-icon">🐐</div>
+
+                        <div>
+
+                            <h3>Booking Confirmed</h3>
+
+                            <p>बुकिंग कन्फर्म हुई</p>
+
+                        </div>
+
+                    </div>
+
+
+                    <div id="stepCompleted"
+                         class="timeline-step">
+
+                        <div class="step-icon">🎉</div>
+
+                        <div>
+
+                            <h3>Booking Completed</h3>
+
+                            <p>बुकिंग पूरी हुई</p>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- GOAT DETAILS -->
+
+            <div class="card">
+
+                <h2>🐐 Goat Details</h2>
+
+                <div class="goat-details">
+
+                    <div class="goat-image-container">
+
+                        <img
+
+                            id="goatImage"
+
+                            alt="Booked goat"
+
+                            loading="lazy"
+
+                            hidden
+
+                        >
+
+                        <div id="goatPlaceholder">
+
+                            🐐
+
+                        </div>
+
+                    </div>
+
+                    <div class="info-grid">
+
+                        <div class="info-item">
+
+                            <span>Goat Name</span>
+
+                            <strong id="goatName">—</strong>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <span>Breed</span>
+
+                            <strong id="goatBreed">—</strong>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <span>Gender</span>
+
+                            <strong id="goatGender">—</strong>
+
+                        </div>
+
+                        <div class="info-item">
+
+                            <span>Goat Price</span>
+
+                            <strong id="goatPrice">—</strong>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PAYMENT DETAILS -->
+
+            <div id="paymentSection"
+                 class="card"
+                 hidden>
+
+                <div class="section-heading">
+
+                    <h2>💳 Payment Details</h2>
+
+                    <span id="paymentStatus"
+                          class="status-badge">
+
+                        —
+
+                    </span>
+
+                </div>
+
+                <div class="payment-grid">
+
+                    <div class="payment-box">
+
+                        <span>Total Amount</span>
+
+                        <strong id="totalAmount">—</strong>
+
+                    </div>
+
+                    <div class="payment-box">
+
+                        <span>Advance Amount</span>
+
+                        <strong id="advanceAmount">—</strong>
+
+                    </div>
+
+                    <div class="payment-box received">
+
+                        <span>Total Received</span>
+
+                        <strong id="totalReceived">—</strong>
+
+                    </div>
+
+                    <div class="payment-box balance">
+
+                        <span>Remaining Balance</span>
+
+                        <strong id="balanceAmount">—</strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- TRANSPORT DETAILS -->
+
+            <div id="transportSection"
+                 class="card"
+                 hidden>
+
+                <h2>🚚 Transport Details</h2>
+
+                <div class="info-grid">
+
+                    <div class="info-item">
+
+                        <span>Transport Method</span>
+
+                        <strong id="transportMethod">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                    <div class="info-item">
+
+                        <span>Delivery Status</span>
+
+                        <strong id="deliveryStatus">
+
+                            —
+
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- REJECTION OR CANCELLATION -->
+
+            <div id="rejectionSection"
+
+                 class="card rejection-card"
+
+                 hidden>
+
+                <h2 id="rejectionTitle">
+
+                    Booking Update
+
+                </h2>
+
+                <p id="rejectionReason"></p>
+
+            </div>
+
+
+            <!-- ACTION BUTTONS -->
+
+            <div class="action-buttons">
+
+                <button type="button"
+
+                        id="refreshBookingBtn"
+
+                        class="secondary-btn">
+
+                    ↻ Refresh Status
+
+                </button>
+
+
+                <button type="button"
+
+                        id="trackAnotherBtn"
+
+                        class="secondary-btn">
+
+                    Track Another Booking
+
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- CUSTOMER SUPPORT -->
+
+        <section class="card support-card">
+
+            <h2>Need Help?</h2>
+
+            <p>
+
+                Contact Sirohi Goat Farm for booking,
+                payment and transportation assistance.
+
+            </p>
+
+            <a href="https://wa.me/918619535133"
+
+               id="whatsappSupport"
+
+               class="whatsapp-btn"
+
+               target="_blank"
+
+               rel="noopener noreferrer">
+
+                💬 WhatsApp Support
+
+            </a>
+
+
+            <a href="tel:+918619535133"
+
+               class="call-btn">
+
+                📞 Call Farm
+
+            </a>
+
+        </section>
+
+
+        <!-- SECURITY INFORMATION -->
+
+        <section class="security-note">
+
+            🔒 Your booking details are private.
+
+            Do not share your private tracking code
+            with anyone.
+
+        </section>
+
+
+    </main>
+
+
+    <!-- FOOTER -->
+
+    <footer class="footer">
+
+        <h3>Sirohi Goat Farm & Breeding Setup</h3>
+
+        <p>Er. P. K. Toshik</p>
+
+        <p>Bhanwata, Ajmer, Rajasthan</p>
+
+        <a href="https://sirohigoats.com/">
+
+            www.sirohigoats.com
+
+        </a>
+
+        <p>
+
+            © <span id="currentYear">2026</span>
+
+            Sirohi Goat Farm. All rights reserved.
+
+        </p>
+
+    </footer>
+
+
+    <!-- JAVASCRIPT -->
+
+    <script type="module"
+
+            src="./track-booking.js?v=1.0.0">
+
+    </script>
+
+</body>
+
+</html>
