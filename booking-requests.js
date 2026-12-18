@@ -1212,6 +1212,7 @@ if (lockSnapshot.exists()) {
 
 // ========================================
 // REJECT BOOKING REQUEST
+// VERSION 1.1.0
 // ========================================
 
 async function rejectRequest(id) {
@@ -1268,11 +1269,11 @@ async function rejectRequest(id) {
 
             }
 
+            const request = snapshot.data();
+
             if (
 
-                snapshot.data().status
-
-                !== "Pending Approval"
+                request.status !== "Pending Approval"
 
             ) {
 
@@ -1283,6 +1284,24 @@ async function rejectRequest(id) {
                 );
 
             }
+
+
+            // ========================================
+            // VERIFY BOOKING LOCK
+            // ========================================
+
+            const lockRef =
+
+                getBookingLockRef(request);
+
+            const lockSnapshot =
+
+                await transaction.get(lockRef);
+
+
+            // ========================================
+            // UPDATE REQUEST STATUS
+            // ========================================
 
             transaction.update(requestRef, {
 
@@ -1297,6 +1316,23 @@ async function rejectRequest(id) {
                 updatedAt: serverTimestamp()
 
             });
+
+
+            // ========================================
+            // RELEASE MATCHING BOOKING LOCK
+            // ========================================
+
+            if (
+
+                lockSnapshot.exists()
+
+                && lockSnapshot.data().requestId === id
+
+            ) {
+
+                transaction.delete(lockRef);
+
+            }
 
         }
 
