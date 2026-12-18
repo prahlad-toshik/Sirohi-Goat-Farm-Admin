@@ -53,6 +53,10 @@ const LOCK_COLLECTION =
 
     COLLECTIONS.BOOKING_LOCKS;
 
+const TRACKING_COLLECTION =
+
+    COLLECTIONS.BOOKING_TRACKING;
+
 
 // ========================================
 // GLOBAL VARIABLES
@@ -71,6 +75,16 @@ let isSubmitted = false;
 let requestRef = null;
 
 let isLive = false;
+
+// ========================================
+// PRIVATE TRACKING STATE
+// ========================================
+
+let privateTrackingCode = null;
+
+let trackingDocumentId = null;
+
+let trackingRequestId = null;
 
 
 // ========================================
@@ -159,6 +173,66 @@ function safeImageURL(value) {
 function whatsappURL(message) {
 
     return `https://wa.me/${FARM.whatsapp}?text=${encodeURIComponent(message)}`;
+
+}
+
+
+// ========================================
+// GENERATE PRIVATE TRACKING CODE
+// ========================================
+
+function generatePrivateTrackingCode() {
+
+    const bytes = new Uint8Array(32);
+
+    crypto.getRandomValues(bytes);
+
+    return Array.from(bytes)
+
+        .map(byte =>
+
+            byte.toString(16).padStart(2, "0")
+
+        )
+
+        .join("");
+
+}
+
+
+// ========================================
+// GENERATE SHA-256 TRACKING DOCUMENT ID
+// ========================================
+
+async function generateTrackingDocumentId(
+
+    requestId,
+
+    trackingCode
+
+) {
+
+    const input = `${requestId}:${trackingCode}`;
+
+    const bytes = new TextEncoder().encode(input);
+
+    const hash = await crypto.subtle.digest(
+
+        "SHA-256",
+
+        bytes
+
+    );
+
+    return Array.from(new Uint8Array(hash))
+
+        .map(byte =>
+
+            byte.toString(16).padStart(2, "0")
+
+        )
+
+        .join("");
 
 }
 
@@ -1032,6 +1106,38 @@ async function submitBooking(event) {
 
         const requestId = requestRef.id;
 
+        // ========================================
+// PREPARE PRIVATE TRACKING CREDENTIALS
+// ========================================
+
+if (
+
+    !privateTrackingCode
+
+    || !trackingDocumentId
+
+    || trackingRequestId !== requestId
+
+) {
+
+    privateTrackingCode =
+
+        generatePrivateTrackingCode();
+
+    trackingDocumentId =
+
+        await generateTrackingDocumentId(
+
+            requestId,
+
+            privateTrackingCode
+
+        );
+
+    trackingRequestId = requestId;
+
+}
+
 
         // Prepare booking request data.
 
@@ -1039,6 +1145,8 @@ async function submitBooking(event) {
 
             requestId: requestId,
 
+            trackingId: trackingDocumentId,
+            
             goatId: latestGoat.id,
 
             goatName: latestGoat.name || "",
@@ -1122,9 +1230,49 @@ const bookingLock = {
 };
 
 
-// Create atomic Firestore batch.
+// ========================================
+// ATOMIC BOOKING SUBMISSION
+// ========================================
 
 const batch = writeBatch(db);
+
+
+// Save private customer booking request.
+
+batch.set(
+
+    requestRef,
+
+    bookingRequest
+
+);
+
+
+// Create duplicate prevention lock.
+
+batch.set(
+
+    lockRef,
+
+    bookingLock
+
+);
+
+
+// Create customer tracking document.
+
+batch.set(
+
+    trackingRef,
+
+    trackingData
+
+);
+
+
+// Commit all three documents together.
+
+await batch.commit();
 
 
 // Save customer booking request.
