@@ -162,6 +162,44 @@ function customerLocation(request) {
     ].filter(Boolean).join(", ");
 
 }
+// ========================================
+// BOOKING LOCK REFERENCE
+// ========================================
+
+function getBookingLockRef(request) {
+
+    if (
+
+        typeof request.goatId !== "string"
+
+        || !request.goatId
+
+        || request.goatId.includes("/")
+
+        || !validMobile(request.customerPhone)
+
+    ) {
+
+        throw new Error(
+            "Invalid booking lock information."
+        );
+
+    }
+
+    const lockId =
+        `${request.customerPhone}_${request.goatId}`;
+
+    return doc(
+
+        db,
+
+        LOCK_COLLECTION,
+
+        lockId
+
+    );
+
+}
 
 // ========================================
 // REQUEST STATE MANAGEMENT
