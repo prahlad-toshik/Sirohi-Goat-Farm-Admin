@@ -15,7 +15,7 @@ import {
     doc,
     getDocFromServer,
     onSnapshot,
-    setDoc,
+    writeBatch,
     serverTimestamp
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
@@ -46,8 +46,12 @@ const FARM = {
 // ========================================
 
 const REQUEST_COLLECTION =
-    COLLECTIONS.BOOKING_REQUESTS
-    || "bookingRequests";
+
+    COLLECTIONS.BOOKING_REQUESTS;
+
+const LOCK_COLLECTION =
+
+    COLLECTIONS.BOOKING_LOCKS;
 
 
 // ========================================
@@ -158,6 +162,15 @@ function whatsappURL(message) {
 
 }
 
+// ========================================
+// GENERATE BOOKING LOCK ID
+// ========================================
+
+function generateBookingLockId(goatId, phone) {
+
+    return `${phone}_${goatId}`;
+
+}
 
 // ========================================
 // CONTACT LINKS
@@ -1028,16 +1041,76 @@ async function submitBooking(event) {
         };
 
 
-        // Save customer request.
-        // Do not modify goat inventory.
+        // ========================================
+// DUPLICATE BOOKING PREVENTION
+// ========================================
 
-        await setDoc(
+const lockId = generateBookingLockId(
 
-            requestRef,
+    latestGoat.id,
 
-            bookingRequest
+    customer.phone
 
-        );
+);
+
+const lockRef = doc(
+
+    db,
+
+    LOCK_COLLECTION,
+
+    lockId
+
+);
+
+
+// Prepare booking lock.
+
+const bookingLock = {
+
+    lockId: lockId,
+
+    requestId: requestId,
+
+    goatId: latestGoat.id,
+
+    customerPhone: customer.phone,
+
+    createdAt: serverTimestamp()
+
+};
+
+
+// Create atomic Firestore batch.
+
+const batch = writeBatch(db);
+
+
+// Save customer booking request.
+
+batch.set(
+
+    requestRef,
+
+    bookingRequest
+
+);
+
+
+// Create duplicate prevention lock.
+
+batch.set(
+
+    lockRef,
+
+    bookingLock
+
+);
+
+
+// Commit both documents together.
+
+await batch.commit();
 
 
         isSubmitted = true;
