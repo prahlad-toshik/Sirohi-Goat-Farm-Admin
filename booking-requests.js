@@ -1187,6 +1187,15 @@ if (
                 updatedAt: serverTimestamp()
 
             });
+            // ========================================
+// RELEASE BOOKING REQUEST LOCK
+// ========================================
+
+if (lockSnapshot.exists()) {
+
+    transaction.delete(lockRef);
+
+}
 
         }
 
