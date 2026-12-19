@@ -739,6 +739,50 @@ function loadGoat() {
     );
 
 }
+// ========================================
+// DISPLAY TRACKING CREDENTIALS
+// ========================================
+
+function showTrackingCredentials(requestId) {
+
+    const container = document.getElementById(
+
+        "trackingCredentials"
+
+    );
+
+    const requestInput = document.getElementById(
+
+        "successTrackingRequestId"
+
+    );
+
+    const codeInput = document.getElementById(
+
+        "successTrackingCode"
+
+    );
+
+    if (
+
+        !container
+
+        || !requestInput
+
+        || !codeInput
+
+        || !privateTrackingCode
+
+    ) return;
+
+
+    requestInput.value = requestId;
+
+    codeInput.value = privateTrackingCode;
+
+    container.hidden = false;
+
+}
 
 
 // ========================================
@@ -1380,6 +1424,7 @@ await batch.commit();
             latestGoat
 
         );
+        showTrackingCredentials(requestId);
 
 
     } catch (error) {
