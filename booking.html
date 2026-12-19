@@ -743,6 +743,89 @@
                  aria-live="polite"
                  hidden>
 
+            <!-- PRIVATE BOOKING TRACKING -->
+
+<div class="tracking-credentials"
+     id="trackingCredentials"
+     hidden>
+
+    <h3>🔐 Your Booking Tracking Details</h3>
+
+    <p>
+
+        Save these credentials to track your booking,
+        approval and payment status.
+
+    </p>
+
+    <label>Booking Request ID</label>
+
+    <input
+
+        type="text"
+
+        id="successTrackingRequestId"
+
+        readonly
+
+    >
+
+    <label>Private Tracking Code</label>
+
+    <textarea
+
+        id="successTrackingCode"
+
+        rows="3"
+
+        readonly
+
+        spellcheck="false"
+
+        autocomplete="off"
+
+    ></textarea>
+
+    <button
+
+        type="button"
+
+        id="copyTrackingBtn"
+
+        class="tracking-copy-btn">
+
+        📋 Copy Tracking Details
+
+    </button>
+
+    <a
+
+        href="./track-booking.html"
+
+        class="tracking-page-btn">
+
+        🔍 Track My Booking
+
+    </a>
+
+    <p class="tracking-warning">
+
+        ⚠️ Keep your tracking code private.
+
+        Save it before closing this page.
+
+        <br>
+
+        अपना ट्रैकिंग कोड सुरक्षित रखें।
+
+    </p>
+
+    <p id="trackingCopyMessage"
+       role="status"
+       aria-live="polite"></p>
+
+</div>
+
             <div class="success-icon">✓</div>
 
             <h1>Booking Request Submitted!</h1>
