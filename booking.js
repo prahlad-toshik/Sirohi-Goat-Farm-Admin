@@ -1229,6 +1229,65 @@ const bookingLock = {
 
 };
 
+// ========================================
+// PREPARE CUSTOMER TRACKING DOCUMENT
+// ========================================
+
+const trackingRef = doc(
+
+    db,
+
+    TRACKING_COLLECTION,
+
+    trackingDocumentId
+
+);
+
+
+const trackingData = {
+
+    requestId: requestId,
+
+    bookingId: "",
+
+    requestStatus: "Pending Approval",
+
+    bookingStatus: "",
+
+    goatId: bookingRequest.goatId,
+
+    goatName: bookingRequest.goatName,
+
+    breed: bookingRequest.breed,
+
+    gender: bookingRequest.gender,
+
+    imageUrl: latestGoat.imageUrl || "",
+
+    goatPrice: bookingRequest.goatPrice,
+
+    advanceAmount: 0,
+
+    totalReceived: 0,
+
+    balanceAmount: bookingRequest.goatPrice,
+
+    paymentStatus: "Unpaid",
+
+    transportMethod: bookingRequest.transportMethod,
+
+    deliveryStatus: "Not Dispatched",
+
+    rejectionReason: "",
+
+    cancellationReason: "",
+
+    createdAt: serverTimestamp(),
+
+    updatedAt: serverTimestamp()
+
+};
+        
 
 // ========================================
 // ATOMIC BOOKING SUBMISSION
