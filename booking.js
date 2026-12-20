@@ -1657,6 +1657,94 @@ window.addEventListener("online", () => {
 
 });
 
+// ========================================
+// COPY PRIVATE TRACKING DETAILS
+// ========================================
+
+document.getElementById("copyTrackingBtn")
+
+    ?.addEventListener("click", async () => {
+
+        const requestId = document.getElementById(
+
+            "successTrackingRequestId"
+
+        )?.value;
+
+        const code = document.getElementById(
+
+            "successTrackingCode"
+
+        )?.value;
+
+        const message = document.getElementById(
+
+            "trackingCopyMessage"
+
+        );
+
+        if (!requestId || !code) return;
+
+
+        const trackingDetails = [
+
+            "SIROHI GOAT FARM & BREEDING SETUP",
+
+            "",
+
+            `Booking Request ID: ${requestId}`,
+
+            `Private Tracking Code: ${code}`,
+
+            "",
+
+            "Track your booking:",
+
+            new URL(
+
+                "./track-booking.html",
+
+                window.location.href
+
+            ).href,
+
+            "",
+
+            "Keep your tracking code private."
+
+        ].join("\n");
+
+
+        try {
+
+            await navigator.clipboard.writeText(
+
+                trackingDetails
+
+            );
+
+            if (message) {
+
+                message.textContent =
+
+                    "✓ Tracking details copied successfully.";
+
+            }
+
+        } catch {
+
+            if (message) {
+
+                message.textContent =
+
+                    "Please select and copy your tracking details manually.";
+
+            }
+
+        }
+
+    });
+
 
 // ========================================
 // EVENT LISTENERS
