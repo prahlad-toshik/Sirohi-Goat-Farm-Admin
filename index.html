@@ -1,23 +1,200 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
     <meta charset="UTF-8">
 
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <meta name="robots" content="noindex, nofollow">
+    <meta name="robots"
+          content="noindex, nofollow">
+
+    <meta name="referrer"
+          content="no-referrer">
+
+    <meta name="theme-color"
+          content="#14532d">
 
     <title>Sirohi Goat Farm | Admin Panel</title>
 
-    <link rel="stylesheet" href="./style.css?v=2.1.0">
+    <!-- MAIN STYLESHEET -->
+
+    <link rel="stylesheet"
+          href="./style.css?v=2.1.0">
+
+
+    <!-- PHASE 9 CUSTOMER TRACKING STYLES -->
+
+    <style>
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .tracking-enabled-badge,
+        .tracking-legacy-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            padding: 6px 12px;
+
+            border-radius: 30px;
+
+            font-size: 11px;
+
+            font-weight: 700;
+
+            margin: 8px 0;
+
+        }
+
+        .tracking-enabled-badge {
+
+            background: #dcfce7;
+
+            color: #166534;
+
+            border: 1px solid #bbf7d0;
+
+        }
+
+        .tracking-legacy-badge {
+
+            background: #f1f5f9;
+
+            color: #64748b;
+
+            border: 1px solid #e2e8f0;
+
+        }
+
+        .tracking-info-panel {
+
+            padding: 18px;
+
+            margin: 18px 0;
+
+            background: #f0fdf4;
+
+            border: 1px solid #bbf7d0;
+
+            border-left: 4px solid #d4af37;
+
+            border-radius: 12px;
+
+        }
+
+        .tracking-info-panel h3 {
+
+            color: #14532d;
+
+            margin-bottom: 8px;
+
+        }
+
+        .tracking-info-panel p {
+
+            color: #475569;
+
+            font-size: 14px;
+
+            line-height: 1.6;
+
+        }
+
+        .tracking-page-link {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            padding: 12px 18px;
+
+            margin-top: 12px;
+
+            background: #14532d;
+
+            color: #ffffff;
+
+            text-decoration: none;
+
+            border-radius: 8px;
+
+            font-weight: 700;
+
+            font-size: 14px;
+
+        }
+
+        .tracking-page-link:hover {
+
+            background: #052e16;
+
+        }
+
+        .tracking-security-note {
+
+            margin-top: 12px;
+
+            font-size: 12px !important;
+
+            color: #92400e !important;
+
+        }
+
+        .admin-version {
+
+            margin-top: 12px;
+
+            font-size: 12px;
+
+            opacity: 0.8;
+
+        }
+
+        @media (max-width: 480px) {
+
+            .tracking-info-panel {
+
+                padding: 14px;
+
+            }
+
+            .tracking-page-link {
+
+                width: 100%;
+
+                box-sizing: border-box;
+
+            }
+
+        }
+
+    </style>
+
 </head>
+
 
 <body>
 
-<!-- ADMIN LOGIN -->
+<!-- ========================================
+     SIROHI GOAT FARM ADMIN PANEL
+     VERSION 2.2.0
+========================================= -->
 
-<section id="loginSection" class="login-section">
+
+<!-- ========================================
+     ADMIN LOGIN
+========================================= -->
+
+<section id="loginSection"
+         class="login-section">
 
     <div class="login-card">
 
@@ -31,7 +208,9 @@
 
         <form id="loginForm">
 
-            <label for="email">Email Address</label>
+            <label for="email">
+                Email Address
+            </label>
 
             <input type="email"
                    id="email"
@@ -39,7 +218,9 @@
                    autocomplete="username"
                    required>
 
-            <label for="password">Password</label>
+            <label for="password">
+                Password
+            </label>
 
             <input type="password"
                    id="password"
@@ -47,16 +228,22 @@
                    autocomplete="current-password"
                    required>
 
-            <button type="submit" id="loginBtn">
+            <button type="submit"
+                    id="loginBtn">
+
                 Secure Login
+
             </button>
 
         </form>
 
-        <p id="loginError" role="alert"></p>
+        <p id="loginError"
+           role="alert"></p>
 
         <div class="login-footer">
+
             Authorized Admin Access Only
+
         </div>
 
     </div>
@@ -64,7 +251,9 @@
 </section>
 
 
-<!-- ADMIN DASHBOARD -->
+<!-- ========================================
+     ADMIN DASHBOARD
+========================================= -->
 
 <section id="dashboardSection" hidden>
 
@@ -75,139 +264,242 @@
             <span class="brand-icon">🐐</span>
 
             <div>
+
                 <h2>Sirohi Goat Farm</h2>
+
                 <small>Admin Management Panel</small>
+
             </div>
 
         </div>
 
-        <button id="logoutBtn" type="button">
+        <button id="logoutBtn"
+                type="button">
+
             Logout
+
         </button>
 
     </header>
 
 
-    <!-- NAVIGATION -->
+    <!-- ========================================
+         NAVIGATION
+    ========================================= -->
 
-    <nav class="navigation">
+    <nav class="navigation"
+         aria-label="Admin navigation">
 
-        <button type="button" data-page="dashboardPage">
+        <button type="button"
+                data-page="dashboardPage">
+
             📊 Dashboard
+
         </button>
 
-        <button type="button" data-page="goatsPage">
+        <button type="button"
+                data-page="goatsPage">
+
             🐐 Manage Goats
+
         </button>
 
-        <button type="button" data-page="addGoatPage">
+        <button type="button"
+                data-page="addGoatPage">
+
             ➕ Add Goat
+
         </button>
 
-        <button type="button" data-page="bookingsPage">
+        <button type="button"
+                data-page="bookingsPage">
+
             📋 Bookings
+
         </button>
 
-        <button type="button" data-page="requestsPage">
+        <button type="button"
+                data-page="requestsPage">
+
             🔔 Online Requests
+
             <span id="pendingRequestBadge"
                   class="notification-badge"
                   hidden>
+
                 0
+
             </span>
+
         </button>
-        
 
     </nav>
 
 
     <main class="main-container">
 
-        <p id="appMessage" role="status"></p>
+        <p id="appMessage"
+           role="status"
+           aria-live="polite"></p>
 
-        <!-- DASHBOARD PAGE -->
 
-        <section id="dashboardPage" class="page">
+        <!-- ========================================
+             DASHBOARD PAGE
+        ========================================= -->
+
+        <section id="dashboardPage"
+                 class="page">
 
             <h1>Dashboard Overview</h1>
 
-            <p>Welcome to your farm management system.</p>
+            <p>
+                Welcome to your farm management system.
+            </p>
 
             <div class="stats-grid">
 
+
+                <!-- GOAT INVENTORY STATISTICS -->
+
                 <div class="stat-card total">
+
                     <span>🐐 Total Goats</span>
+
                     <h2 id="totalGoats">0</h2>
+
                 </div>
+
 
                 <div class="stat-card available">
+
                     <span>🟢 Available</span>
+
                     <h2 id="availableGoats">0</h2>
+
                 </div>
+
 
                 <div class="stat-card booked">
+
                     <span>🟠 Booked</span>
+
                     <h2 id="bookedGoats">0</h2>
+
                 </div>
+
 
                 <div class="stat-card sold">
+
                     <span>🔴 Sold</span>
+
                     <h2 id="soldGoats">0</h2>
+
                 </div>
+
 
                 <div class="stat-card featured">
+
                     <span>⭐ Featured</span>
+
                     <h2 id="featuredGoats">0</h2>
+
                 </div>
 
+
                 <div class="stat-card value">
+
                     <span>💰 Available Stock Value</span>
+
                     <h2 id="stockValue">₹0</h2>
+
                 </div>
+
 
                 <!-- ONLINE REQUEST STATISTICS -->
 
-<div class="stat-card pending-requests">
+                <div class="stat-card pending-requests">
 
-    <span>🔔 Pending Requests</span>
+                    <span>🔔 Pending Requests</span>
 
-    <h2 id="pendingRequestsCount">0</h2>
+                    <h2 id="pendingRequestsCount">0</h2>
 
-</div>
+                </div>
 
-<div class="stat-card approved-requests">
 
-    <span>✅ Approved Requests</span>
+                <div class="stat-card approved-requests">
 
-    <h2 id="approvedRequestsCount">0</h2>
+                    <span>✅ Approved Requests</span>
 
-</div>
+                    <h2 id="approvedRequestsCount">0</h2>
 
-<div class="stat-card rejected-requests">
+                </div>
 
-    <span>❌ Rejected Requests</span>
 
-    <h2 id="rejectedRequestsCount">0</h2>
+                <div class="stat-card rejected-requests">
 
-</div>
+                    <span>❌ Rejected Requests</span>
 
-<div class="stat-card total-requests">
+                    <h2 id="rejectedRequestsCount">0</h2>
 
-    <span>📋 Total Online Requests</span>
+                </div>
 
-    <h2 id="totalRequestsCount">0</h2>
 
-</div>
-                
+                <div class="stat-card total-requests">
+
+                    <span>📋 Total Online Requests</span>
+
+                    <h2 id="totalRequestsCount">0</h2>
+
+                </div>
+
+            </div>
+
+
+            <!-- PHASE 9 CUSTOMER TRACKING PANEL -->
+
+            <div class="tracking-info-panel">
+
+                <h3>
+                    🔐 Customer Booking Tracking
+                </h3>
+
+                <p>
+
+                    Customers can use their booking request ID
+                    and private tracking code to check their
+                    booking information once the tracking
+                    system is fully configured.
+
+                </p>
+
+                <a href="./track-booking.html"
+                   class="tracking-page-link"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    🔍 Open Customer Tracking Page
+
+                </a>
+
+                <p class="tracking-security-note">
+
+                    🔒 Never share private tracking codes
+                    or tracking document IDs.
+
+                </p>
 
             </div>
 
         </section>
 
 
-        <!-- MANAGE GOATS PAGE -->
+        <!-- ========================================
+             MANAGE GOATS PAGE
+        ========================================= -->
 
-        <section id="goatsPage" class="page" hidden>
+        <section id="goatsPage"
+                 class="page"
+                 hidden>
 
             <h1>Manage Goat Collection</h1>
 
@@ -215,24 +507,51 @@
 
                 <input type="search"
                        id="searchGoat"
+                       aria-label="Search goat name"
                        placeholder="Search goat name...">
 
-                <select id="statusFilter">
-                    <option value="">All Status</option>
-                    <option value="Available">Available</option>
-                    <option value="Booked">Booked</option>
-                    <option value="Sold">Sold</option>
+                <select id="statusFilter"
+                        aria-label="Filter goat status">
+
+                    <option value="">
+                        All Status
+                    </option>
+
+                    <option value="Available">
+                        Available
+                    </option>
+
+                    <option value="Booked">
+                        Booked
+                    </option>
+
+                    <option value="Sold">
+                        Sold
+                    </option>
+
                 </select>
 
-                <select id="genderFilter">
-                    <option value="">All Gender</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
+                <select id="genderFilter"
+                        aria-label="Filter goat gender">
+
+                    <option value="">
+                        All Gender
+                    </option>
+
+                    <option value="Male">
+                        Male
+                    </option>
+
+                    <option value="Female">
+                        Female
+                    </option>
+
                 </select>
 
             </div>
 
-            <div id="goatList" class="goat-grid">
+            <div id="goatList"
+                 class="goat-grid">
 
                 <p>Loading goat records...</p>
 
@@ -241,186 +560,349 @@
         </section>
 
 
-        <!-- ADD / EDIT GOAT PAGE -->
+        <!-- ========================================
+             ADD / EDIT GOAT PAGE
+        ========================================= -->
 
-        <section id="addGoatPage" class="page" hidden>
+        <section id="addGoatPage"
+                 class="page"
+                 hidden>
 
-            <h1 id="formTitle">Add New Goat</h1>
+            <h1 id="formTitle">
+                Add New Goat
+            </h1>
 
-            <form id="goatForm" class="goat-form">
+            <form id="goatForm"
+                  class="goat-form">
 
-                <input type="hidden" id="goatId">
+                <input type="hidden"
+                       id="goatId">
 
                 <div class="form-grid">
 
                     <div>
-                        <label for="name">Goat Name</label>
+
+                        <label for="name">
+                            Goat Name
+                        </label>
+
                         <input type="text"
                                id="name"
                                maxlength="100"
                                required>
+
                     </div>
 
-                    <div>
-                        <label for="breed">Breed</label>
 
-                        <select id="breed" required>
-                            <option value="Sirohi">Sirohi</option>
-                            <option value="Sojat">Sojat</option>
-                            <option value="Other">Other</option>
+                    <div>
+
+                        <label for="breed">
+                            Breed
+                        </label>
+
+                        <select id="breed"
+                                required>
+
+                            <option value="Sirohi">
+                                Sirohi
+                            </option>
+
+                            <option value="Sojat">
+                                Sojat
+                            </option>
+
+                            <option value="Other">
+                                Other
+                            </option>
+
                         </select>
+
                     </div>
 
-                    <div>
-                        <label for="gender">Gender</label>
 
-                        <select id="gender" required>
-                            <option value="Male">Male</option>
-                            <option value="Female">Female</option>
+                    <div>
+
+                        <label for="gender">
+                            Gender
+                        </label>
+
+                        <select id="gender"
+                                required>
+
+                            <option value="Male">
+                                Male
+                            </option>
+
+                            <option value="Female">
+                                Female
+                            </option>
+
                         </select>
+
                     </div>
 
+
                     <div>
-                        <label for="age">Age (Months)</label>
+
+                        <label for="age">
+                            Age (Months)
+                        </label>
 
                         <input type="number"
                                id="age"
                                min="0"
                                step="1"
                                required>
+
                     </div>
 
+
                     <div>
-                        <label for="weight">Weight (KG)</label>
+
+                        <label for="weight">
+                            Weight (KG)
+                        </label>
 
                         <input type="number"
                                id="weight"
                                min="0.1"
                                step="0.1"
                                required>
+
                     </div>
 
+
                     <div>
-                        <label for="price">Price (₹)</label>
+
+                        <label for="price">
+                            Price (₹)
+                        </label>
 
                         <input type="number"
                                id="price"
                                min="0"
                                step="1"
                                required>
+
                     </div>
 
-                    <div>
-                        <label for="status">Availability</label>
 
-                        <select id="status" required>
-                            <option value="Available">Available</option>
-                            <option value="Booked">Booked</option>
-                            <option value="Sold">Sold</option>
+                    <div>
+
+                        <label for="status">
+                            Availability
+                        </label>
+
+                        <select id="status"
+                                required>
+
+                            <option value="Available">
+                                Available
+                            </option>
+
+                            <option value="Booked">
+                                Booked
+                            </option>
+
+                            <option value="Sold">
+                                Sold
+                            </option>
+
                         </select>
+
                     </div>
 
+
                     <div>
-                        <label for="imageUrl">Goat Image URL</label>
+
+                        <label for="imageUrl">
+                            Goat Image URL
+                        </label>
 
                         <input type="url"
                                id="imageUrl"
                                placeholder="https://...">
+
                     </div>
 
                 </div>
 
+
                 <div>
-                    <label for="description">Description</label>
+
+                    <label for="description">
+                        Description
+                    </label>
 
                     <textarea id="description"
                               rows="5"
                               maxlength="2000"
-                              placeholder="Enter goat details">
-                    </textarea>
+                              placeholder="Enter goat details"></textarea>
+
                 </div>
+
 
                 <div class="checkbox-row">
 
-                    <input type="checkbox" id="featured">
+                    <input type="checkbox"
+                           id="featured">
 
                     <label for="featured">
+
                         Mark as Featured Goat
+
                     </label>
 
                 </div>
 
+
                 <div class="form-actions">
 
-                    <button type="submit" id="saveGoatBtn">
+                    <button type="submit"
+                            id="saveGoatBtn">
+
                         Save Goat
+
                     </button>
 
-                    <button type="button" id="resetGoatBtn">
+                    <button type="button"
+                            id="resetGoatBtn">
+
                         Reset
+
                     </button>
 
                 </div>
 
-                <p id="formMessage" role="status"></p>
+                <p id="formMessage"
+                   role="status"
+                   aria-live="polite"></p>
 
             </form>
 
         </section>
 
 
-        <!-- BOOKING MANAGEMENT -->
+        <!-- ========================================
+             BOOKING MANAGEMENT
+        ========================================= -->
 
-        <section id="bookingsPage" class="page" hidden>
+        <section id="bookingsPage"
+                 class="page"
+                 hidden>
 
             <h1>Booking Management</h1>
 
-            <form id="bookingForm" class="goat-form">
+
+            <!-- CUSTOMER TRACKING INFORMATION -->
+
+            <div class="tracking-info-panel">
+
+                <h3>📦 Booking Status & Tracking</h3>
+
+                <p>
+
+                    Manage customer bookings, advance
+                    payments, outstanding balances,
+                    confirmation and completion.
+
+                    Customer tracking synchronization
+                    requires the updated payment
+                    management module.
+
+                </p>
+
+                <a href="./track-booking.html"
+                   class="tracking-page-link"
+                   target="_blank"
+                   rel="noopener noreferrer">
+
+                    🔍 Customer Tracking Page
+
+                </a>
+
+            </div>
+
+
+            <!-- CREATE MANUAL BOOKING -->
+
+            <form id="bookingForm"
+                  class="goat-form">
 
                 <div class="form-grid">
 
                     <div>
+
                         <label for="customerName">
+
                             Customer Name
+
                         </label>
 
                         <input type="text"
                                id="customerName"
                                required>
+
                     </div>
 
+
                     <div>
+
                         <label for="customerPhone">
+
                             Mobile Number
+
                         </label>
 
                         <input type="tel"
                                id="customerPhone"
                                required>
+
                     </div>
 
+
                     <div>
+
                         <label for="customerLocation">
+
                             Customer Location
+
                         </label>
 
                         <input type="text"
                                id="customerLocation">
+
                     </div>
 
+
                     <div>
+
                         <label for="bookingGoat">
+
                             Select Goat
+
                         </label>
 
-                        <select id="bookingGoat" required>
-                            <option value="">Select Goat</option>
+                        <select id="bookingGoat"
+                                required>
+
+                            <option value="">
+
+                                Select Goat
+
+                            </option>
+
                         </select>
+
                     </div>
 
+
                     <div>
+
                         <label for="bookingAmount">
+
                             Advance Amount (₹)
+
                         </label>
 
                         <input type="number"
@@ -428,311 +910,466 @@
                                min="0"
                                value="0"
                                required>
+
                     </div>
 
+
                     <div>
+
                         <label for="bookingStatus">
+
                             Booking Status
+
                         </label>
 
                         <select id="bookingStatus">
-                            <option value="Pending">Pending</option>
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Cancelled">Cancelled</option>
+
+                            <option value="Pending">
+
+                                Pending
+
+                            </option>
+
+                            <option value="Confirmed">
+
+                                Confirmed
+
+                            </option>
+
+                            <option value="Completed">
+
+                                Completed
+
+                            </option>
+
+                            <option value="Cancelled">
+
+                                Cancelled
+
+                            </option>
+
                         </select>
+
                     </div>
 
                 </div>
 
                 <button type="submit">
+
                     Save Booking
+
                 </button>
 
             </form>
+
+
+            <!-- DYNAMIC BOOKING RECORDS -->
 
             <div id="bookingList"></div>
 
         </section>
 
-        <!-- =====================================
-     ONLINE BOOKING REQUESTS MANAGEMENT
-====================================== -->
 
-<section id="requestsPage" class="page" hidden>
+        <!-- ========================================
+             ONLINE BOOKING REQUESTS
+        ========================================= -->
 
-    <div class="requests-heading">
+        <section id="requestsPage"
+                 class="page"
+                 hidden>
 
-        <div>
+            <div class="requests-heading">
 
-            <h1>Online Booking Requests</h1>
+                <div>
 
-            <p>
-                Manage customer booking requests
-                received from your website and app.
-            </p>
+                    <h1>Online Booking Requests</h1>
 
-        </div>
+                    <p>
 
-        <button type="button" id="refreshRequestsBtn">
+                        Manage customer booking requests
+                        received from your website and app.
 
-            🔄 Refresh Requests
+                    </p>
 
-        </button>
+                </div>
 
-    </div>
+                <button type="button"
+                        id="refreshRequestsBtn">
 
+                    🔄 Refresh Requests
 
-    <!-- REQUEST STATISTICS -->
+                </button>
 
-    <div class="request-summary-grid">
+            </div>
 
-        <div class="request-summary-card">
 
-            <span>📋 Total Requests</span>
+            <!-- REQUEST STATISTICS -->
 
-            <h2 id="requestTotal">0</h2>
+            <div class="request-summary-grid">
 
-        </div>
+                <div class="request-summary-card">
 
-        <div class="request-summary-card pending">
+                    <span>📋 Total Requests</span>
 
-            <span>⏳ Pending Approval</span>
+                    <h2 id="requestTotal">0</h2>
 
-            <h2 id="requestPending">0</h2>
+                </div>
 
-        </div>
 
-        <div class="request-summary-card approved">
+                <div class="request-summary-card pending">
 
-            <span>✅ Approved</span>
+                    <span>⏳ Pending Approval</span>
 
-            <h2 id="requestApproved">0</h2>
+                    <h2 id="requestPending">0</h2>
 
-        </div>
+                </div>
 
-        <div class="request-summary-card rejected">
 
-            <span>❌ Rejected</span>
+                <div class="request-summary-card approved">
 
-            <h2 id="requestRejected">0</h2>
+                    <span>✅ Approved</span>
 
-        </div>
+                    <h2 id="requestApproved">0</h2>
 
-    </div>
+                </div>
 
 
-    <!-- SEARCH AND FILTER -->
+                <div class="request-summary-card rejected">
 
-    <div class="request-filter-container">
+                    <span>❌ Rejected</span>
 
-        <div>
+                    <h2 id="requestRejected">0</h2>
 
-            <label for="requestSearch">
-                Search Requests
-            </label>
+                </div>
 
-            <input type="search"
-                   id="requestSearch"
-                   placeholder="Customer, mobile, goat or request ID">
+            </div>
 
-        </div>
 
-        <div>
+            <!-- CUSTOMER TRACKING LEGEND -->
 
-            <label for="requestStatusFilter">
-                Request Status
-            </label>
+            <div class="tracking-info-panel">
 
-            <select id="requestStatusFilter">
+                <h3>🔐 Customer Tracking Information</h3>
 
-                <option value="">
-                    All Requests
-                </option>
+                <p>
 
-                <option value="Pending Approval">
-                    Pending Approval
-                </option>
+                    Requests with a tracking ID are marked
+                    with the Tracking Enabled badge.
 
-                <option value="Approved">
-                    Approved
-                </option>
+                </p>
 
-                <option value="Rejected">
-                    Rejected
-                </option>
+                <span class="tracking-enabled-badge">
 
-            </select>
+                    🔒 Tracking Enabled
 
-        </div>
+                </span>
 
-        <div>
+                <span class="tracking-legacy-badge">
 
-            <label for="requestSort">
-                Sort By
-            </label>
+                    Legacy Request
 
-            <select id="requestSort">
+                </span>
 
-                <option value="latest">
-                    Latest First
-                </option>
+                <p>
 
-                <option value="oldest">
-                    Oldest First
-                </option>
+                    Legacy requests do not currently have
+                    private customer tracking credentials.
 
-                <option value="price-high">
-                    Highest Price
-                </option>
+                </p>
 
-                <option value="price-low">
-                    Lowest Price
-                </option>
+                <a href="./track-booking.html"
+                   class="tracking-page-link"
+                   target="_blank"
+                   rel="noopener noreferrer">
 
-            </select>
+                    🔍 Open Tracking Page
 
-        </div>
+                </a>
 
-        <button type="button"
-                id="resetRequestFilters">
+                <p class="tracking-security-note">
 
-            🔄 Reset Filters
+                    Only enter customer-visible information
+                    when rejecting a booking request.
 
-        </button>
+                </p>
 
-    </div>
+            </div>
 
 
-    <!-- CONNECTION STATUS -->
+            <!-- SEARCH AND FILTER -->
 
-    <div class="request-toolbar">
+            <div class="request-filter-container">
 
-        <p id="requestResultCount">
-            Loading booking requests...
-        </p>
+                <div>
 
-        <span id="requestConnectionStatus"
-              class="request-connection-status">
+                    <label for="requestSearch">
 
-            Connecting...
+                        Search Requests
 
-        </span>
+                    </label>
 
-    </div>
+                    <input type="search"
+                           id="requestSearch"
+                           placeholder="Customer, mobile, goat or request ID">
 
+                </div>
 
-    <!-- REQUEST MESSAGE -->
 
-    <p id="requestMessage"
-       role="status"
-       aria-live="polite">
-    </p>
+                <div>
 
+                    <label for="requestStatusFilter">
 
-    <!-- LOADING STATE -->
+                        Request Status
 
-    <div id="requestLoading"
-         class="request-state">
+                    </label>
 
-        <h3>Loading Requests...</h3>
+                    <select id="requestStatusFilter">
 
-        <p>Please wait.</p>
+                        <option value="">
 
-    </div>
+                            All Requests
 
+                        </option>
 
-    <!-- EMPTY STATE -->
+                        <option value="Pending Approval">
 
-    <div id="requestEmpty"
-         class="request-state"
-         hidden>
+                            Pending Approval
 
-        <div class="request-state-icon">
-            📭
-        </div>
+                        </option>
 
-        <h2>No Booking Requests Found</h2>
+                        <option value="Approved">
 
-        <p>
-            New customer booking requests
-            will appear here automatically.
-        </p>
+                            Approved
 
-    </div>
+                        </option>
 
+                        <option value="Rejected">
 
-    <!-- ERROR STATE -->
+                            Rejected
 
-    <div id="requestError"
-         class="request-state"
-         hidden>
+                        </option>
 
-        <div class="request-state-icon">
-            ⚠️
-        </div>
+                    </select>
 
-        <h2>Unable to Load Requests</h2>
+                </div>
 
-        <p id="requestErrorMessage">
 
-            Please check your connection
-            and Firebase permissions.
+                <div>
 
-        </p>
+                    <label for="requestSort">
 
-        <button type="button"
-                id="retryRequestsBtn">
+                        Sort By
 
-            Try Again
+                    </label>
 
-        </button>
+                    <select id="requestSort">
 
-    </div>
+                        <option value="latest">
 
+                            Latest First
 
-    <!-- DYNAMIC BOOKING REQUEST CARDS -->
+                        </option>
 
-    <div id="requestList"
-         class="request-list">
-    </div>
+                        <option value="oldest">
 
-</section>
+                            Oldest First
+
+                        </option>
+
+                        <option value="price-high">
+
+                            Highest Price
+
+                        </option>
+
+                        <option value="price-low">
+
+                            Lowest Price
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <button type="button"
+                        id="resetRequestFilters">
+
+                    🔄 Reset Filters
+
+                </button>
+
+            </div>
+
+
+            <!-- CONNECTION STATUS -->
+
+            <div class="request-toolbar">
+
+                <p id="requestResultCount">
+
+                    Loading booking requests...
+
+                </p>
+
+                <span id="requestConnectionStatus"
+                      class="request-connection-status"
+                      role="status"
+                      aria-live="polite">
+
+                    Connecting...
+
+                </span>
+
+            </div>
+
+
+            <!-- REQUEST MESSAGE -->
+
+            <p id="requestMessage"
+               role="status"
+               aria-live="polite"></p>
+
+
+            <!-- LOADING STATE -->
+
+            <div id="requestLoading"
+                 class="request-state"
+                 role="status">
+
+                <h3>Loading Requests...</h3>
+
+                <p>Please wait.</p>
+
+            </div>
+
+
+            <!-- EMPTY STATE -->
+
+            <div id="requestEmpty"
+                 class="request-state"
+                 hidden>
+
+                <div class="request-state-icon">
+
+                    📭
+
+                </div>
+
+                <h2>No Booking Requests Found</h2>
+
+                <p>
+
+                    No booking requests match the current
+                    search or filter. New requests will
+                    appear here automatically.
+
+                </p>
+
+            </div>
+
+
+            <!-- ERROR STATE -->
+
+            <div id="requestError"
+                 class="request-state"
+                 role="alert"
+                 hidden>
+
+                <div class="request-state-icon">
+
+                    ⚠️
+
+                </div>
+
+                <h2>Unable to Load Requests</h2>
+
+                <p id="requestErrorMessage">
+
+                    Please check your connection
+                    and Firebase permissions.
+
+                </p>
+
+                <button type="button"
+                        id="retryRequestsBtn">
+
+                    Try Again
+
+                </button>
+
+            </div>
+
+
+            <!-- DYNAMIC BOOKING REQUEST CARDS -->
+
+            <div id="requestList"
+                 class="request-list"
+                 hidden></div>
+
+        </section>
 
     </main>
 
 
-    <!-- FOOTER -->
+    <!-- ========================================
+         FOOTER
+    ========================================= -->
 
     <footer class="footer">
 
-        <h3>Sirohi Goat Farm & Breeding Setup</h3>
+        <h3>
 
-        <p>शुद्ध सिरोही • भरोसेमंद ब्रीडिंग</p>
+            Sirohi Goat Farm & Breeding Setup
 
-        <p>Admin Panel | Er. P. K. Toshik</p>
+        </h3>
+
+        <p>
+
+            शुद्ध सिरोही • भरोसेमंद ब्रीडिंग
+
+        </p>
+
+        <p>
+
+            Admin Panel | Er. P. K. Toshik
+
+        </p>
 
         <a href="https://sirohigoats.com/"
            target="_blank"
            rel="noopener noreferrer">
+
             Visit Official Website
+
         </a>
+
+        <p class="admin-version">
+
+            Admin Panel Version 2.2.0
+
+        </p>
 
     </footer>
 
 </section>
 
-    <!-- =====================================
+
+<!-- ========================================
      BOOKING REQUEST DETAILS MODAL
-====================================== -->
+========================================= -->
 
 <dialog id="requestDetailsModal"
-        class="request-modal">
+        class="request-modal"
+        aria-labelledby="requestModalTitle">
 
     <div class="request-modal-header">
 
         <h2 id="requestModalTitle">
+
             Booking Request Details
+
         </h2>
 
         <button type="button"
@@ -751,16 +1388,21 @@
 </dialog>
 
 
-<!-- =====================================
+<!-- ========================================
      REJECTION REASON MODAL
-====================================== -->
+========================================= -->
 
 <dialog id="rejectRequestModal"
-        class="request-modal">
+        class="request-modal"
+        aria-labelledby="rejectModalTitle">
 
     <div class="request-modal-header">
 
-        <h2>Reject Booking Request</h2>
+        <h2 id="rejectModalTitle">
+
+            Reject Booking Request
+
+        </h2>
 
         <button type="button"
                 id="closeRejectModal"
@@ -787,8 +1429,15 @@
         <textarea id="rejectionReason"
                   rows="5"
                   maxlength="500"
-                  placeholder="Enter reason for rejecting this request..."
+                  placeholder="Enter customer-visible rejection reason..."
                   required></textarea>
+
+        <p class="tracking-security-note">
+
+            This reason may be visible to the customer.
+            Do not include confidential information.
+
+        </p>
 
         <div class="form-actions">
 
@@ -812,13 +1461,31 @@
     </form>
 
 </dialog>
-    
 
-<!-- FIREBASE & ADMIN JAVASCRIPT -->
 
-<script type="module" src="./admin.js?v=2.0.1"></script>
+<!-- ========================================
+     FIREBASE & ADMIN JAVASCRIPT
+========================================= -->
 
-<script type="module" src="./booking-requests.js?v=1.1.0"></script>
+<!-- EXISTING ADMIN MANAGEMENT -->
+
+<script type="module"
+        src="./admin.js?v=2.0.1">
+</script>
+
+
+<!-- UPDATED ONLINE BOOKING REQUEST MANAGEMENT -->
+
+<script type="module"
+        src="./booking-requests.js?v=1.2.0">
+</script>
+
+
+<!-- ========================================
+     END OF ADMIN.HTML
+     VERSION 2.2.0
+========================================= -->
 
 </body>
+
 </html>
