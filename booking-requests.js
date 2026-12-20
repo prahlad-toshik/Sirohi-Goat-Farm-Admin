@@ -1,7 +1,7 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN BOOKING REQUEST MANAGEMENT
-// VERSION 1.1.0
+// VERSION 1.2.0
 // FILE: booking-requests.js
 // ========================================
 
@@ -83,13 +83,9 @@ function escapeHTML(value) {
         char => ({
 
             "&": "&amp;",
-
             "<": "&lt;",
-
             ">": "&gt;",
-
             '"': "&quot;",
-
             "'": "&#39;"
 
         })[char]
@@ -165,9 +161,11 @@ function customerLocation(request) {
     ].filter(Boolean).join(", ");
 
 }
-// ============================================
+
+
+// ========================================
 // CUSTOMER TRACKING HELPERS
-// ============================================
+// ========================================
 
 function validTrackingId(value) {
 
@@ -177,10 +175,9 @@ function validTrackingId(value) {
 
 }
 
-
 function getTrackingRef(request) {
 
-    // Support older booking requests.
+    // Support legacy booking requests.
 
     if (!request.trackingId) {
 
@@ -191,7 +188,9 @@ function getTrackingRef(request) {
     if (!validTrackingId(request.trackingId)) {
 
         throw new Error(
+
             "Invalid customer tracking ID."
+
         );
 
     }
@@ -209,9 +208,9 @@ function getTrackingRef(request) {
 }
 
 
-// ============================================
+// ========================================
 // READ AND VALIDATE TRACKING DOCUMENT
-// ============================================
+// ========================================
 
 async function readTrackingDocument(
 
@@ -238,7 +237,9 @@ async function readTrackingDocument(
     if (!snapshot.exists()) {
 
         throw new Error(
+
             "Customer tracking document is missing."
+
         );
 
     }
@@ -256,7 +257,9 @@ async function readTrackingDocument(
     ) {
 
         throw new Error(
+
             "Customer tracking information does not match."
+
         );
 
     }
@@ -264,6 +267,40 @@ async function readTrackingDocument(
     return trackingRef;
 
 }
+
+
+// ========================================
+// CUSTOMER TRACKING BADGE
+// ========================================
+
+function renderTrackingBadge(request) {
+
+    if (validTrackingId(request.trackingId)) {
+
+        return `
+
+            <span class="tracking-enabled-badge">
+
+                🔒 Tracking Enabled
+
+            </span>
+
+        `;
+
+    }
+
+    return `
+
+        <span class="tracking-legacy-badge">
+
+            Legacy Request
+
+        </span>
+
+    `;
+
+}
+
 
 // ========================================
 // BOOKING LOCK REFERENCE
@@ -284,12 +321,15 @@ function getBookingLockRef(request) {
     ) {
 
         throw new Error(
+
             "Invalid booking lock information."
+
         );
 
     }
 
     const lockId =
+
         `${request.customerPhone}_${request.goatId}`;
 
     return doc(
@@ -304,6 +344,7 @@ function getBookingLockRef(request) {
 
 }
 
+
 // ========================================
 // REQUEST STATE MANAGEMENT
 // ========================================
@@ -311,31 +352,45 @@ function getBookingLockRef(request) {
 function setRequestState(state, message = "") {
 
     const loading = $("requestLoading");
+
     const empty = $("requestEmpty");
+
     const error = $("requestError");
+
     const list = $("requestList");
 
     if (loading) {
+
         loading.hidden = state !== "loading";
+
     }
 
     if (empty) {
+
         empty.hidden = state !== "empty";
+
     }
 
     if (error) {
+
         error.hidden = state !== "error";
+
     }
 
     if (list) {
+
         list.hidden = state !== "ready";
+
     }
 
     if (state === "error") {
 
         setText(
+
             "requestErrorMessage",
+
             message || "Unable to load booking requests."
+
         );
 
     }
@@ -397,13 +452,19 @@ export function stopBookingRequests() {
     $("rejectRequestModal")?.close();
 
     setText(
+
         "requestConnectionStatus",
+
         "Disconnected"
+
     );
 
     setText(
+
         "requestResultCount",
+
         "Not connected"
+
     );
 
     showMessage("");
@@ -411,6 +472,7 @@ export function stopBookingRequests() {
     setRequestState("loading");
 
 }
+
 
 // ========================================
 // LOAD ONLINE REQUESTS
@@ -435,13 +497,19 @@ export function loadBookingRequests() {
     showMessage("");
 
     setText(
+
         "requestResultCount",
+
         "Loading booking requests..."
+
     );
 
     setText(
+
         "requestConnectionStatus",
+
         "🟠 Connecting..."
+
     );
 
     unsubscribeRequests = onSnapshot(
@@ -463,6 +531,7 @@ export function loadBookingRequests() {
             }));
 
             requestsLoaded =
+
                 !snapshot.metadata.fromCache;
 
             setText(
@@ -486,8 +555,11 @@ export function loadBookingRequests() {
         error => {
 
             console.error(
+
                 "Booking request listener:",
+
                 error
+
             );
 
             requestsLoaded = false;
@@ -497,20 +569,29 @@ export function loadBookingRequests() {
             updateCounters();
 
             setText(
+
                 "requestConnectionStatus",
+
                 "🔴 Connection Error"
+
             );
 
             setText(
+
                 "requestResultCount",
+
                 "Unable to load requests"
+
             );
 
             $("requestList")?.replaceChildren();
 
             setRequestState(
+
                 "error",
+
                 error.message
+
             );
 
         }
@@ -518,6 +599,7 @@ export function loadBookingRequests() {
     );
 
 }
+
 
 // ========================================
 // DASHBOARD & REQUEST COUNTERS
@@ -528,30 +610,45 @@ function updateCounters() {
     const total = requests.length;
 
     const pending = requests.filter(
+
         item => item.status === "Pending Approval"
+
     ).length;
 
     const approved = requests.filter(
+
         item => item.status === "Approved"
+
     ).length;
 
     const rejected = requests.filter(
+
         item => item.status === "Rejected"
+
     ).length;
+
 
     // Dashboard statistics
 
     setText("totalRequestsCount", total);
+
     setText("pendingRequestsCount", pending);
+
     setText("approvedRequestsCount", approved);
+
     setText("rejectedRequestsCount", rejected);
+
 
     // Online Requests page statistics
 
     setText("requestTotal", total);
+
     setText("requestPending", pending);
+
     setText("requestApproved", approved);
+
     setText("requestRejected", rejected);
+
 
     // Navigation notification badge
 
@@ -581,9 +678,11 @@ function getFilteredRequests() {
     ).trim().toLowerCase();
 
     const status =
+
         $("requestStatusFilter")?.value || "";
 
     const sort =
+
         $("requestSort")?.value || "latest";
 
     const filtered = requests.filter(request => {
@@ -591,15 +690,25 @@ function getFilteredRequests() {
         const searchable = [
 
             request.customerName,
+
             request.customerPhone,
+
             request.customerWhatsApp,
+
             request.goatName,
+
             request.breed,
+
             request.requestId,
+
             request.id,
+
             request.customerCity,
+
             request.customerDistrict,
+
             request.customerState,
+
             request.customerPincode
 
         ].join(" ").toLowerCase();
@@ -623,21 +732,25 @@ function getFilteredRequests() {
             case "oldest":
 
                 return timestampValue(a.createdAt)
+
                     - timestampValue(b.createdAt);
 
             case "price-high":
 
                 return (Number(b.goatPrice) || 0)
+
                     - (Number(a.goatPrice) || 0);
 
             case "price-low":
 
                 return (Number(a.goatPrice) || 0)
+
                     - (Number(b.goatPrice) || 0);
 
             default:
 
                 return timestampValue(b.createdAt)
+
                     - timestampValue(a.createdAt);
 
         }
@@ -649,7 +762,7 @@ function getFilteredRequests() {
 }
 
 
-// // ========================================
+// ========================================
 // DISPLAY REQUESTS
 // ========================================
 
@@ -711,6 +824,14 @@ function renderRequests() {
 
             || request.customerPhone;
 
+        const trackingMessage =
+
+            validTrackingId(request.trackingId)
+
+                ? "\nYou can track your booking using your saved private tracking credentials.\n"
+
+                : "";
+
         const message = `Namaste ${request.customerName},
 
 Thank you for contacting Sirohi Goat Farm.
@@ -722,7 +843,7 @@ Goat: ${request.goatName}
 Price: ${money(request.goatPrice)}
 
 Status: ${request.status}
-
+${trackingMessage}
 Sirohi Goat Farm & Breeding Setup
 
 https://sirohigoats.com/`;
@@ -774,6 +895,8 @@ https://sirohigoats.com/`;
                 </strong>
 
             </p>
+
+            ${renderTrackingBadge(request)}
 
             <hr>
 
@@ -998,6 +1121,8 @@ async function approveRequest(id) {
 
     requireAdmin();
 
+    const adminUid = auth.currentUser.uid;
+
     const requestRef = doc(
 
         db,
@@ -1019,6 +1144,12 @@ async function approveRequest(id) {
         db,
 
         async transaction => {
+
+            requireAdmin();
+
+            // ========================================
+            // READ BOOKING REQUEST
+            // ========================================
 
             const requestSnapshot =
 
@@ -1060,6 +1191,11 @@ async function approveRequest(id) {
 
             }
 
+
+            // ========================================
+            // READ GOAT DOCUMENT
+            // ========================================
+
             const goatRef = doc(
 
                 db,
@@ -1086,30 +1222,39 @@ async function approveRequest(id) {
 
             const goat = goatSnapshot.data();
 
+
             // ========================================
-// VERIFY BOOKING LOCK
-// ========================================
+            // VERIFY BOOKING LOCK
+            // ========================================
 
-const lockRef = getBookingLockRef(request);
+            const lockRef =
 
-const lockSnapshot =
-    await transaction.get(lockRef);
+                getBookingLockRef(request);
 
-if (
+            const lockSnapshot =
 
-    lockSnapshot.exists()
+                await transaction.get(lockRef);
 
-    && lockSnapshot.data().requestId !== id
+            if (
 
-) {
+                lockSnapshot.exists()
 
-    throw new Error(
+                && lockSnapshot.data().requestId !== id
 
-        "Booking lock belongs to another request."
+            ) {
 
-    );
+                throw new Error(
 
-}
+                    "Booking lock belongs to another request."
+
+                );
+
+            }
+
+
+            // ========================================
+            // VERIFY GOAT AVAILABILITY
+            // ========================================
 
             if (
 
@@ -1126,6 +1271,11 @@ if (
                 );
 
             }
+
+
+            // ========================================
+            // VERIFY GOAT PRICE
+            // ========================================
 
             const price = Number(goat.price);
 
@@ -1169,6 +1319,11 @@ if (
 
             }
 
+
+            // ========================================
+            // VERIFY CUSTOMER DETAILS
+            // ========================================
+
             const name = String(
 
                 request.customerName || ""
@@ -1199,11 +1354,39 @@ if (
 
             }
 
-            // Create official booking.
+
+            // ========================================
+            // READ CUSTOMER TRACKING DOCUMENT
+            // ========================================
+
+            const trackingRef =
+
+                await readTrackingDocument(
+
+                    transaction,
+
+                    request,
+
+                    id
+
+                );
+
+
+            // ========================================
+            // ALL TRANSACTION READS COMPLETE
+            // BEGIN DATABASE WRITES
+            // ========================================
+
+
+            // ========================================
+            // CREATE OFFICIAL BOOKING
+            // ========================================
 
             transaction.set(bookingRef, {
 
                 requestId: id,
+
+                trackingId: request.trackingId || null,
 
                 customerName: name,
 
@@ -1219,19 +1402,33 @@ if (
 
                 customerLocation: location,
 
-                customerState: request.customerState || "",
+                customerState:
 
-                customerDistrict: request.customerDistrict || "",
+                    request.customerState || "",
 
-                customerCity: request.customerCity || "",
+                customerDistrict:
 
-                customerPincode: request.customerPincode || "",
+                    request.customerDistrict || "",
 
-                transportMethod: request.transportMethod || "",
+                customerCity:
 
-                purchasePurpose: request.purchasePurpose || "",
+                    request.customerCity || "",
 
-                customerMessage: request.customerMessage || "",
+                customerPincode:
+
+                    request.customerPincode || "",
+
+                transportMethod:
+
+                    request.transportMethod || "",
+
+                purchasePurpose:
+
+                    request.purchasePurpose || "",
+
+                customerMessage:
+
+                    request.customerMessage || "",
 
                 goatId: request.goatId,
 
@@ -1259,7 +1456,10 @@ if (
 
             });
 
-            // Reserve goat inventory.
+
+            // ========================================
+            // RESERVE GOAT INVENTORY
+            // ========================================
 
             transaction.update(goatRef, {
 
@@ -1275,7 +1475,10 @@ if (
 
             });
 
-            // Update original customer request.
+
+            // ========================================
+            // UPDATE ORIGINAL CUSTOMER REQUEST
+            // ========================================
 
             transaction.update(requestRef, {
 
@@ -1283,22 +1486,65 @@ if (
 
                 bookingId: bookingRef.id,
 
-                approvedBy: auth.currentUser.uid,
+                approvedBy: adminUid,
 
                 approvedAt: serverTimestamp(),
 
                 updatedAt: serverTimestamp()
 
             });
+
+
             // ========================================
-// RELEASE BOOKING REQUEST LOCK
-// ========================================
+            // RELEASE BOOKING REQUEST LOCK
+            // ========================================
 
-if (lockSnapshot.exists()) {
+            if (lockSnapshot.exists()) {
 
-    transaction.delete(lockRef);
+                transaction.delete(lockRef);
 
-}
+            }
+
+
+            // ========================================
+            // SYNCHRONIZE CUSTOMER TRACKING
+            // ========================================
+
+            if (trackingRef) {
+
+                transaction.update(
+
+                    trackingRef,
+
+                    {
+
+                        bookingId: bookingRef.id,
+
+                        requestStatus: "Approved",
+
+                        bookingStatus: "Pending",
+
+                        goatPrice: price,
+
+                        advanceAmount: 0,
+
+                        totalReceived: 0,
+
+                        balanceAmount: price,
+
+                        paymentStatus: "Unpaid",
+
+                        rejectionReason: "",
+
+                        cancellationReason: "",
+
+                        updatedAt: serverTimestamp()
+
+                    }
+
+                );
+
+            }
 
         }
 
@@ -1315,16 +1561,18 @@ if (lockSnapshot.exists()) {
 
 // ========================================
 // REJECT BOOKING REQUEST
-// VERSION 1.1.0
+// VERSION 1.2.0
 // ========================================
 
 async function rejectRequest(id) {
 
     requireAdmin();
 
+    const adminUid = auth.currentUser.uid;
+
     const input = prompt(
 
-        "Enter the reason for rejecting this request:"
+        "Enter the customer-visible reason for rejecting this request:"
 
     );
 
@@ -1357,6 +1605,13 @@ async function rejectRequest(id) {
         db,
 
         async transaction => {
+
+            requireAdmin();
+
+
+            // ========================================
+            // READ BOOKING REQUEST
+            // ========================================
 
             const snapshot =
 
@@ -1403,6 +1658,29 @@ async function rejectRequest(id) {
 
 
             // ========================================
+            // READ CUSTOMER TRACKING DOCUMENT
+            // ========================================
+
+            const trackingRef =
+
+                await readTrackingDocument(
+
+                    transaction,
+
+                    request,
+
+                    id
+
+                );
+
+
+            // ========================================
+            // ALL TRANSACTION READS COMPLETE
+            // BEGIN DATABASE WRITES
+            // ========================================
+
+
+            // ========================================
             // UPDATE REQUEST STATUS
             // ========================================
 
@@ -1412,7 +1690,7 @@ async function rejectRequest(id) {
 
                 rejectionReason: reason,
 
-                rejectedBy: auth.currentUser.uid,
+                rejectedBy: adminUid,
 
                 rejectedAt: serverTimestamp(),
 
@@ -1434,6 +1712,37 @@ async function rejectRequest(id) {
             ) {
 
                 transaction.delete(lockRef);
+
+            }
+
+
+            // ========================================
+            // SYNCHRONIZE CUSTOMER TRACKING
+            // ========================================
+
+            if (trackingRef) {
+
+                transaction.update(
+
+                    trackingRef,
+
+                    {
+
+                        requestStatus: "Rejected",
+
+                        bookingStatus: "",
+
+                        bookingId: "",
+
+                        paymentStatus: "Unpaid",
+
+                        rejectionReason: reason,
+
+                        updatedAt: serverTimestamp()
+
+                    }
+
+                );
 
             }
 
@@ -1514,7 +1823,13 @@ $("requestList")?.addEventListener(
 
         } catch (error) {
 
-            console.error(error);
+            console.error(
+
+                "Booking request action failed:",
+
+                error
+
+            );
 
             showMessage(
 
@@ -1536,33 +1851,49 @@ $("requestList")?.addEventListener(
 
 );
 
+
 // ========================================
 // FILTER EVENTS
 // ========================================
 
 $("requestSearch")?.addEventListener(
+
     "input",
+
     renderRequests
+
 );
 
 $("requestStatusFilter")?.addEventListener(
+
     "change",
+
     renderRequests
+
 );
 
 $("requestSort")?.addEventListener(
+
     "change",
+
     renderRequests
+
 );
 
 $("refreshRequestsBtn")?.addEventListener(
+
     "click",
+
     loadBookingRequests
+
 );
 
 $("retryRequestsBtn")?.addEventListener(
+
     "click",
+
     loadBookingRequests
+
 );
 
 $("resetRequestFilters")?.addEventListener(
@@ -1617,4 +1948,5 @@ onAuthStateChanged(auth, user => {
 
 // ========================================
 // END OF BOOKING-REQUESTS.JS
+// VERSION 1.2.0
 // ========================================
