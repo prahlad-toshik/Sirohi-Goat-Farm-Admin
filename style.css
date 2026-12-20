@@ -839,3 +839,47 @@ th {
     }
 
 }
+/* ========================================
+   CUSTOMER TRACKING BADGES
+   VERSION 1.2.0
+======================================== */
+
+.tracking-enabled-badge,
+.tracking-legacy-badge {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    padding: 6px 12px;
+
+    border-radius: 30px;
+
+    font-size: 11px;
+
+    font-weight: 700;
+
+    margin: 8px 0;
+
+}
+
+.tracking-enabled-badge {
+
+    background: #dcfce7;
+
+    color: #166534;
+
+    border: 1px solid #bbf7d0;
+
+}
+
+.tracking-legacy-badge {
+
+    background: #f1f5f9;
+
+    color: #64748b;
+
+    border: 1px solid #e2e8f0;
+
+}
+
