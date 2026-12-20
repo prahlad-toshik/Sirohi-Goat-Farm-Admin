@@ -1010,5 +1010,151 @@ a:focus-visible {
 }
 
 /* ========================================
+   PRIVATE TRACKING CREDENTIALS
+======================================== */
+
+.tracking-credentials {
+
+    margin-top: 24px;
+
+    padding: 20px;
+
+    background: #f0fdf4;
+
+    border: 1px solid #bbf7d0;
+
+    border-left: 4px solid #d4af37;
+
+    border-radius: 16px;
+
+    text-align: left;
+
+}
+
+.tracking-credentials[hidden] {
+
+    display: none !important;
+
+}
+
+.tracking-credentials h3 {
+
+    color: #14532d;
+
+    font-size: 20px;
+
+    margin-bottom: 12px;
+
+}
+
+.tracking-credentials label {
+
+    display: block;
+
+    font-weight: 700;
+
+    color: #14532d;
+
+    margin-top: 16px;
+
+    margin-bottom: 6px;
+
+}
+
+.tracking-credentials input,
+.tracking-credentials textarea {
+
+    width: 100%;
+
+    padding: 12px;
+
+    background: #ffffff;
+
+    border: 1px solid #bbf7d0;
+
+    border-radius: 10px;
+
+    font-family: monospace;
+
+    font-size: 14px;
+
+    color: #052e16;
+
+    overflow-wrap: anywhere;
+
+    box-sizing: border-box;
+
+}
+
+.tracking-copy-btn,
+.tracking-page-btn {
+
+    display: block;
+
+    width: 100%;
+
+    padding: 14px;
+
+    margin-top: 12px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    text-align: center;
+
+    font-weight: 700;
+
+    text-decoration: none;
+
+    cursor: pointer;
+
+    box-sizing: border-box;
+
+}
+
+.tracking-copy-btn {
+
+    background: #14532d;
+
+    color: #ffffff;
+
+}
+
+.tracking-page-btn {
+
+    background: #d4af37;
+
+    color: #052e16;
+
+}
+
+.tracking-warning {
+
+    padding: 12px;
+
+    margin-top: 15px;
+
+    background: #fef3c7;
+
+    color: #92400e;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+
+}
+
+#trackingCopyMessage {
+
+    color: #14532d;
+
+    font-size: 13px;
+
+    margin-top: 10px;
+
+}
+
+/* ========================================
    END OF BOOKING.CSS
 ======================================== */
