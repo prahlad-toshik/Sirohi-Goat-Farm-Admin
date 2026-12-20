@@ -37,6 +37,9 @@ const REQUEST_COLLECTION =
 const LOCK_COLLECTION =
     COLLECTIONS.BOOKING_LOCKS;
 
+const TRACKING_COLLECTION =
+    COLLECTIONS.BOOKING_TRACKING;
+
 let requests = [];
 
 let unsubscribeRequests = null;
@@ -162,6 +165,106 @@ function customerLocation(request) {
     ].filter(Boolean).join(", ");
 
 }
+// ============================================
+// CUSTOMER TRACKING HELPERS
+// ============================================
+
+function validTrackingId(value) {
+
+    return typeof value === "string"
+
+        && /^[a-f0-9]{64}$/.test(value);
+
+}
+
+
+function getTrackingRef(request) {
+
+    // Support older booking requests.
+
+    if (!request.trackingId) {
+
+        return null;
+
+    }
+
+    if (!validTrackingId(request.trackingId)) {
+
+        throw new Error(
+            "Invalid customer tracking ID."
+        );
+
+    }
+
+    return doc(
+
+        db,
+
+        TRACKING_COLLECTION,
+
+        request.trackingId
+
+    );
+
+}
+
+
+// ============================================
+// READ AND VALIDATE TRACKING DOCUMENT
+// ============================================
+
+async function readTrackingDocument(
+
+    transaction,
+
+    request,
+
+    requestId
+
+) {
+
+    const trackingRef = getTrackingRef(request);
+
+    if (!trackingRef) {
+
+        return null;
+
+    }
+
+    const snapshot =
+
+        await transaction.get(trackingRef);
+
+    if (!snapshot.exists()) {
+
+        throw new Error(
+            "Customer tracking document is missing."
+        );
+
+    }
+
+    const data = snapshot.data();
+
+    if (
+
+        data.requestId !== requestId
+
+        || data.goatId !== request.goatId
+
+        || data.requestStatus !== "Pending Approval"
+
+    ) {
+
+        throw new Error(
+            "Customer tracking information does not match."
+        );
+
+    }
+
+    return trackingRef;
+
+}
+
 // ========================================
 // BOOKING LOCK REFERENCE
 // ========================================
