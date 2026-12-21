@@ -973,6 +973,7 @@ function validateForm() {
 
 // ========================================
 // SUBMIT BOOKING REQUEST
+// VERSION 1.2.1
 // ========================================
 
 async function submitBooking(event) {
@@ -983,6 +984,10 @@ async function submitBooking(event) {
 
     clearMessage();
 
+    // ========================================
+    // VALIDATE CUSTOMER INFORMATION
+    // ========================================
+
     let customer;
 
     try {
@@ -991,55 +996,31 @@ async function submitBooking(event) {
 
     } catch (error) {
 
-    console.error(
-
-        "Booking request error:",
-
-        error
-
-    );
-
-    if (error.code === "permission-denied") {
-
         showMessage(
 
-            "Your booking request could not be submitted. " +
-            "You may already have an active request for this goat. " +
-            "Please contact our farm for assistance."
+            error.message ||
+            "Please check your booking details."
 
         );
 
-    } else if (error.code === "unavailable") {
-
-        showMessage(
-
-            "Unable to connect to the booking server. " +
-            "Please check your internet connection and try again."
-
-        );
-
-    } else {
-
-        showMessage(
-
-            error.message
-
-            || "Unable to submit booking request. Please try again."
-
-        );
+        return;
 
     }
 
-} finally {
 
-    isSubmitting = false;
+    // ========================================
+    // VERIFY LIVE CONNECTION
+    // ========================================
 
-    updateSubmitButton();
+    if (
 
-}
+        !selectedGoat
 
+        || !isLive
 
-    if (!selectedGoat || !isLive) {
+        || selectedGoat.status !== "Available"
+
+    ) {
 
         showMessage(
 
@@ -1059,7 +1040,9 @@ async function submitBooking(event) {
 
     try {
 
-        // Verify current availability from server.
+        // ========================================
+        // VERIFY GOAT FROM FIRESTORE SERVER
+        // ========================================
 
         const goatRef = doc(
 
@@ -1072,6 +1055,7 @@ async function submitBooking(event) {
         );
 
         const latestSnapshot =
+
             await getDocFromServer(goatRef);
 
 
@@ -1095,7 +1079,13 @@ async function submitBooking(event) {
         };
 
 
-        if (latestGoat.status !== "Available") {
+        if (
+
+            latestGoat.status !== "Available"
+
+            || latestGoat.activeBookingId
+
+        ) {
 
             throw new Error(
 
@@ -1106,9 +1096,33 @@ async function submitBooking(event) {
         }
 
 
+        // ========================================
+        // VALIDATE GOAT PRICE
+        // ========================================
+
         const price = Number(latestGoat.price);
 
-        if (!Number.isFinite(price) || price <= 0) {
+        if (
+
+            !Number.isFinite(price)
+
+            || price <= 0
+
+            || !Number.isSafeInteger(
+
+                Math.round(price * 100)
+
+            )
+
+            || Math.abs(
+
+                price * 100
+
+                - Math.round(price * 100)
+
+            ) > 0.000001
+
+        ) {
 
             throw new Error(
 
@@ -1134,14 +1148,21 @@ async function submitBooking(event) {
         }
 
 
-        // Generate a unique Firestore document ID.
-        // Reuse this ID if submission is retried.
+        // ========================================
+        // GENERATE UNIQUE REQUEST ID
+        // ========================================
 
         if (!requestRef) {
 
             requestRef = doc(
 
-                collection(db, REQUEST_COLLECTION)
+                collection(
+
+                    db,
+
+                    REQUEST_COLLECTION
+
+                )
 
             );
 
@@ -1150,47 +1171,52 @@ async function submitBooking(event) {
 
         const requestId = requestRef.id;
 
+
         // ========================================
-// PREPARE PRIVATE TRACKING CREDENTIALS
-// ========================================
+        // GENERATE PRIVATE TRACKING CREDENTIALS
+        // ========================================
 
-if (
+        if (
 
-    !privateTrackingCode
+            !privateTrackingCode
 
-    || !trackingDocumentId
+            || !trackingDocumentId
 
-    || trackingRequestId !== requestId
+            || trackingRequestId !== requestId
 
-) {
+        ) {
 
-    privateTrackingCode =
+            privateTrackingCode =
 
-        generatePrivateTrackingCode();
-
-    trackingDocumentId =
-
-        await generateTrackingDocumentId(
-
-            requestId,
-
-            privateTrackingCode
-
-        );
-
-    trackingRequestId = requestId;
-
-}
+                generatePrivateTrackingCode();
 
 
-        // Prepare booking request data.
+            trackingDocumentId =
+
+                await generateTrackingDocumentId(
+
+                    requestId,
+
+                    privateTrackingCode
+
+                );
+
+
+            trackingRequestId = requestId;
+
+        }
+
+
+        // ========================================
+        // PREPARE BOOKING REQUEST DOCUMENT
+        // ========================================
 
         const bookingRequest = {
 
             requestId: requestId,
 
             trackingId: trackingDocumentId,
-            
+
             goatId: latestGoat.id,
 
             goatName: latestGoat.name || "",
@@ -1235,177 +1261,163 @@ if (
 
 
         // ========================================
-// DUPLICATE BOOKING PREVENTION
-// ========================================
+        // DUPLICATE BOOKING PREVENTION
+        // ========================================
 
-const lockId = generateBookingLockId(
+        const lockId = generateBookingLockId(
 
-    latestGoat.id,
+            latestGoat.id,
 
-    customer.phone
+            customer.phone
 
-);
+        );
 
-const lockRef = doc(
 
-    db,
+        const lockRef = doc(
 
-    LOCK_COLLECTION,
+            db,
 
-    lockId
+            LOCK_COLLECTION,
 
-);
+            lockId
 
+        );
 
-// Prepare booking lock.
 
-const bookingLock = {
+        const bookingLock = {
 
-    lockId: lockId,
+            lockId: lockId,
 
-    requestId: requestId,
+            requestId: requestId,
 
-    goatId: latestGoat.id,
+            goatId: latestGoat.id,
 
-    customerPhone: customer.phone,
+            customerPhone: customer.phone,
 
-    createdAt: serverTimestamp()
+            createdAt: serverTimestamp()
 
-};
+        };
 
-// ========================================
-// PREPARE CUSTOMER TRACKING DOCUMENT
-// ========================================
 
-const trackingRef = doc(
+        // ========================================
+        // CUSTOMER TRACKING DOCUMENT
+        // ========================================
 
-    db,
+        const trackingRef = doc(
 
-    TRACKING_COLLECTION,
+            db,
 
-    trackingDocumentId
+            TRACKING_COLLECTION,
 
-);
+            trackingDocumentId
 
+        );
 
-const trackingData = {
 
-    requestId: requestId,
+        const trackingData = {
 
-    bookingId: "",
+            requestId: requestId,
 
-    requestStatus: "Pending Approval",
+            bookingId: "",
 
-    bookingStatus: "",
+            requestStatus: "Pending Approval",
 
-    goatId: bookingRequest.goatId,
+            bookingStatus: "",
 
-    goatName: bookingRequest.goatName,
+            goatId: bookingRequest.goatId,
 
-    breed: bookingRequest.breed,
+            goatName: bookingRequest.goatName,
 
-    gender: bookingRequest.gender,
+            breed: bookingRequest.breed,
 
-    imageUrl: latestGoat.imageUrl || "",
+            gender: bookingRequest.gender,
 
-    goatPrice: bookingRequest.goatPrice,
+            imageUrl: latestGoat.imageUrl || "",
 
-    advanceAmount: 0,
+            goatPrice: bookingRequest.goatPrice,
 
-    totalReceived: 0,
+            advanceAmount: 0,
 
-    balanceAmount: bookingRequest.goatPrice,
+            totalReceived: 0,
 
-    paymentStatus: "Unpaid",
+            balanceAmount: bookingRequest.goatPrice,
 
-    transportMethod: bookingRequest.transportMethod,
+            paymentStatus: "Unpaid",
 
-    deliveryStatus: "Not Dispatched",
+            transportMethod:
 
-    rejectionReason: "",
+                bookingRequest.transportMethod,
 
-    cancellationReason: "",
+            deliveryStatus: "Not Dispatched",
 
-    createdAt: serverTimestamp(),
+            rejectionReason: "",
 
-    updatedAt: serverTimestamp()
+            cancellationReason: "",
 
-};
-        
+            createdAt: serverTimestamp(),
 
-// ========================================
-// ATOMIC BOOKING SUBMISSION
-// ========================================
+            updatedAt: serverTimestamp()
 
-const batch = writeBatch(db);
+        };
 
 
-// Save private customer booking request.
+        // ========================================
+        // ATOMIC FIRESTORE WRITE BATCH
+        // ========================================
 
-batch.set(
+        // Always create a fresh batch.
 
-    requestRef,
+        const batch = writeBatch(db);
 
-    bookingRequest
 
-);
+        // 1. Save private customer request.
 
+        batch.set(
 
-// Create duplicate prevention lock.
+            requestRef,
 
-batch.set(
+            bookingRequest
 
-    lockRef,
+        );
 
-    bookingLock
 
-);
+        // 2. Create duplicate prevention lock.
 
+        batch.set(
 
-// Create customer tracking document.
+            lockRef,
 
-batch.set(
+            bookingLock
 
-    trackingRef,
+        );
 
-    trackingData
 
-);
+        // 3. Create customer tracking document.
 
+        batch.set(
 
-// Commit all three documents together.
+            trackingRef,
 
-await batch.commit();
+            trackingData
 
+        );
 
-// Save customer booking request.
 
-batch.set(
+        // ========================================
+        // COMMIT ONLY ONCE
+        // ========================================
 
-    requestRef,
+        await batch.commit();
 
-    bookingRequest
 
-);
-
-
-// Create duplicate prevention lock.
-
-batch.set(
-
-    lockRef,
-
-    bookingLock
-
-);
-
-
-// Commit both documents together.
-
-await batch.commit();
-
+        // ========================================
+        // MARK SUBMISSION SUCCESSFUL
+        // ========================================
 
         isSubmitted = true;
+
+
+        // Stop goat availability listener.
 
         if (unsubscribeGoat) {
 
@@ -1414,6 +1426,11 @@ await batch.commit();
             unsubscribeGoat = null;
 
         }
+
+
+        // ========================================
+        // DISPLAY SUCCESS PAGE
+        // ========================================
 
         showSuccess(
 
@@ -1424,18 +1441,68 @@ await batch.commit();
             latestGoat
 
         );
+
+
+        // Display private tracking credentials.
+
         showTrackingCredentials(requestId);
+
+
+        console.info(
+
+            "Booking request submitted successfully."
+
+        );
 
 
     } catch (error) {
 
-        console.error("Booking request error:", error);
+        console.error(
 
-        if (error.code === "permission-denied") {
+            "Booking request error:",
+
+            error
+
+        );
+
+
+        if (isSubmitted) {
+
+            alert(
+
+                "Your booking request was saved, but the success page could not be displayed. Please contact the farm for assistance. Request ID: "
+
+                + requestRef.id
+
+            );
+
+        } else if (error.code === "permission-denied") {
 
             showMessage(
 
-                "Booking submission is not permitted yet. Please contact the farm."
+                "Your booking request could not be submitted. " +
+
+                "You may already have an active request for this goat, " +
+
+                "or booking permissions may be unavailable. " +
+
+                "Please contact our farm for assistance."
+
+            );
+
+        } else if (
+
+            error.code === "unavailable"
+
+            || error.code === "deadline-exceeded"
+
+        ) {
+
+            showMessage(
+
+                "The booking server could not confirm your submission. " +
+
+                "Please check your internet connection and contact the farm if the problem continues."
 
             );
 
@@ -1445,7 +1512,7 @@ await batch.commit();
 
                 error.message
 
-                || "Unable to submit booking request. Please try again."
+                || "Unable to submit booking request."
 
             );
 
