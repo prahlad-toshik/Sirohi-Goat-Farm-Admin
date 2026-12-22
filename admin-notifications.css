@@ -1,0 +1,1682 @@
+/* ========================================
+   SIROHI GOAT FARM & BREEDING SETUP
+   ADMIN NOTIFICATION CENTER
+   VERSION 1.0.0
+   PHASE 10 - STEP 4
+   FILE: admin-notifications.css
+======================================== */
+
+
+/* ========================================
+   THEME VARIABLES
+======================================== */
+
+:root {
+
+    --nt-green: #14532d;
+    --nt-dark-green: #052e16;
+    --nt-light-green: #dcfce7;
+
+    --nt-gold: #d4af37;
+    --nt-light-gold: #fef3c7;
+
+    --nt-white: #ffffff;
+    --nt-background: #f8fafc;
+
+    --nt-text: #1e293b;
+    --nt-muted: #64748b;
+
+    --nt-border: #e2e8f0;
+
+    --nt-red: #dc2626;
+    --nt-light-red: #fef2f2;
+
+    --nt-blue: #2563eb;
+
+    --nt-radius: 16px;
+
+    --nt-shadow:
+        0 4px 18px rgba(0, 0, 0, 0.06);
+
+}
+
+
+/* ========================================
+   HIDDEN ELEMENTS
+======================================== */
+
+#notificationsPage[hidden],
+#notificationsPage [hidden],
+#notificationBadge[hidden] {
+
+    display: none !important;
+
+}
+
+
+/* ========================================
+   NOTIFICATION PAGE
+======================================== */
+
+#notificationsPage {
+
+    width: 100%;
+
+    color: var(--nt-text);
+
+    padding-bottom: 30px;
+
+}
+
+#notificationsPage *,
+.notification-toast-container *,
+#notificationBadge {
+
+    box-sizing: border-box;
+
+}
+
+
+/* ========================================
+   NAVIGATION BADGE
+======================================== */
+
+#notificationsNavBtn {
+
+    position: relative;
+
+}
+
+.notification-badge {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    min-width: 23px;
+
+    height: 23px;
+
+    padding: 0 6px;
+
+    margin-left: 6px;
+
+    border-radius: 30px;
+
+    background: var(--nt-red);
+
+    color: var(--nt-white);
+
+    font-size: 11px;
+
+    font-weight: 800;
+
+}
+
+
+/* ========================================
+   PAGE HEADER
+======================================== */
+
+.notification-header {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 20px;
+
+    padding: 26px;
+
+    margin-bottom: 24px;
+
+    background: linear-gradient(
+        135deg,
+        var(--nt-dark-green),
+        var(--nt-green)
+    );
+
+    border-radius: 20px;
+
+    border-bottom: 4px solid var(--nt-gold);
+
+    color: var(--nt-white);
+
+    box-shadow: var(--nt-shadow);
+
+}
+
+.notification-header h1 {
+
+    margin: 0 0 10px;
+
+    color: var(--nt-white);
+
+    font-size: clamp(23px, 4vw, 32px);
+
+    font-weight: 800;
+
+}
+
+.notification-header p {
+
+    margin: 0;
+
+    color: #dcfce7;
+
+    font-size: 14px;
+
+    line-height: 1.7;
+
+}
+
+
+/* ========================================
+   CONNECTION STATUS
+======================================== */
+
+.notification-status {
+
+    display: inline-flex;
+
+    align-items: center;
+
+    gap: 7px;
+
+    padding: 8px 13px;
+
+    border-radius: 30px;
+
+    background: #f1f5f9;
+
+    color: #475569;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+}
+
+.notification-status.connected {
+
+    background: var(--nt-light-green);
+
+    color: var(--nt-green);
+
+}
+
+.notification-status.connected::before {
+
+    content: "";
+
+    width: 8px;
+
+    height: 8px;
+
+    border-radius: 50%;
+
+    background: #22c55e;
+
+    box-shadow: 0 0 0 4px #bbf7d0;
+
+}
+
+.notification-status.disconnected {
+
+    background: var(--nt-light-red);
+
+    color: var(--nt-red);
+
+}
+
+
+/* ========================================
+   STATISTICS GRID
+======================================== */
+
+.notification-stats {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(4, minmax(0, 1fr));
+
+    gap: 16px;
+
+    margin-bottom: 24px;
+
+}
+
+.notification-stat-card {
+
+    background: var(--nt-white);
+
+    padding: 22px;
+
+    border-radius: var(--nt-radius);
+
+    border: 1px solid var(--nt-border);
+
+    border-top: 4px solid var(--nt-green);
+
+    box-shadow: var(--nt-shadow);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+
+}
+
+.notification-stat-card:nth-child(2) {
+
+    border-top-color: var(--nt-gold);
+
+}
+
+.notification-stat-card:nth-child(3) {
+
+    border-top-color: #f59e0b;
+
+}
+
+.notification-stat-card:nth-child(4) {
+
+    border-top-color: var(--nt-blue);
+
+}
+
+.notification-stat-card:hover {
+
+    transform: translateY(-3px);
+
+    box-shadow:
+        0 8px 22px rgba(0, 0, 0, 0.09);
+
+}
+
+.notification-stat-card span {
+
+    display: block;
+
+    margin-bottom: 12px;
+
+    color: var(--nt-muted);
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+}
+
+.notification-stat-card strong {
+
+    display: block;
+
+    color: var(--nt-green);
+
+    font-size: 32px;
+
+    font-weight: 800;
+
+    line-height: 1.2;
+
+}
+
+
+/* ========================================
+   NOTIFICATION PANELS
+======================================== */
+
+.notification-panel {
+
+    padding: 24px;
+
+    margin-bottom: 22px;
+
+    background: var(--nt-white);
+
+    border: 1px solid var(--nt-border);
+
+    border-radius: var(--nt-radius);
+
+    box-shadow: var(--nt-shadow);
+
+}
+
+.notification-panel h2 {
+
+    margin: 0 0 8px;
+
+    color: var(--nt-green);
+
+    font-size: 21px;
+
+    font-weight: 800;
+
+}
+
+.notification-panel p {
+
+    color: var(--nt-muted);
+
+    font-size: 14px;
+
+    line-height: 1.7;
+
+}
+
+.notification-panel-header {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 15px;
+
+    margin-bottom: 18px;
+
+}
+
+
+/* ========================================
+   SETTINGS ROWS
+======================================== */
+
+.notification-setting-row {
+
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    gap: 20px;
+
+    padding: 20px 0;
+
+    border-bottom: 1px solid var(--nt-border);
+
+}
+
+.notification-setting-row > div {
+
+    min-width: 0;
+
+}
+
+.notification-setting-row h3 {
+
+    margin: 0 0 7px;
+
+    color: var(--nt-text);
+
+    font-size: 16px;
+
+    font-weight: 700;
+
+}
+
+.notification-setting-row p {
+
+    margin: 0;
+
+    color: var(--nt-muted);
+
+    font-size: 13px;
+
+}
+
+.notification-setting-row .notification-status {
+
+    margin-top: 10px;
+
+}
+
+
+/* ========================================
+   TOGGLE SWITCH
+======================================== */
+
+.notification-switch {
+
+    position: relative;
+
+    display: inline-block;
+
+    width: 54px;
+
+    height: 30px;
+
+    flex: 0 0 54px;
+
+    cursor: pointer;
+
+}
+
+.notification-switch input {
+
+    position: absolute;
+
+    opacity: 0;
+
+    width: 100%;
+
+    height: 100%;
+
+    margin: 0;
+
+    cursor: pointer;
+
+}
+
+.notification-slider {
+
+    position: absolute;
+
+    inset: 0;
+
+    border-radius: 30px;
+
+    background: #cbd5e1;
+
+    pointer-events: none;
+
+    transition: background 0.25s ease;
+
+}
+
+.notification-slider::before {
+
+    content: "";
+
+    position: absolute;
+
+    width: 22px;
+
+    height: 22px;
+
+    left: 4px;
+
+    top: 4px;
+
+    border-radius: 50%;
+
+    background: var(--nt-white);
+
+    box-shadow:
+        0 2px 5px rgba(0, 0, 0, 0.18);
+
+    transition: transform 0.25s ease;
+
+}
+
+.notification-switch input:checked
++ .notification-slider {
+
+    background: var(--nt-green);
+
+}
+
+.notification-switch input:checked
++ .notification-slider::before {
+
+    transform: translateX(24px);
+
+}
+
+.notification-switch input:focus-visible
++ .notification-slider {
+
+    outline: 3px solid var(--nt-gold);
+
+    outline-offset: 4px;
+
+}
+
+
+/* ========================================
+   BACKEND REQUIRED BADGE
+======================================== */
+
+.notification-coming-soon {
+
+    display: inline-block;
+
+    flex-shrink: 0;
+
+    padding: 8px 12px;
+
+    border-radius: 20px;
+
+    background: var(--nt-light-gold);
+
+    color: #92400e;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+}
+
+
+/* ========================================
+   ACTION BUTTONS
+======================================== */
+
+.notification-actions {
+
+    display: flex;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 10px;
+
+    margin-top: 18px;
+
+}
+
+#notificationsPage .notification-primary-btn,
+#notificationsPage .notification-secondary-btn,
+#notificationsPage .notification-danger-btn {
+
+    display: inline-flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    gap: 7px;
+
+    width: auto;
+
+    min-height: 44px;
+
+    padding: 11px 17px;
+
+    border-radius: 10px;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    line-height: 1.4;
+
+    cursor: pointer;
+
+    transition:
+        background 0.2s ease,
+        transform 0.2s ease;
+
+}
+
+#notificationsPage .notification-primary-btn {
+
+    background: var(--nt-green);
+
+    border: 1px solid var(--nt-green);
+
+    color: var(--nt-white);
+
+}
+
+#notificationsPage .notification-primary-btn:hover {
+
+    background: var(--nt-dark-green);
+
+}
+
+#notificationsPage .notification-secondary-btn {
+
+    background: var(--nt-light-gold);
+
+    border: 1px solid var(--nt-gold);
+
+    color: #713f12;
+
+}
+
+#notificationsPage .notification-secondary-btn:hover {
+
+    background: #fde68a;
+
+}
+
+#notificationsPage .notification-danger-btn {
+
+    background: var(--nt-light-red);
+
+    border: 1px solid #fecaca;
+
+    color: var(--nt-red);
+
+}
+
+#notificationsPage .notification-danger-btn:hover {
+
+    background: #fee2e2;
+
+}
+
+#notificationsPage button:disabled {
+
+    opacity: 0.5;
+
+    cursor: not-allowed;
+
+    transform: none;
+
+}
+
+
+/* ========================================
+   SETTINGS MESSAGES
+======================================== */
+
+.notification-message {
+
+    min-height: 20px;
+
+    margin-top: 15px;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    overflow-wrap: anywhere;
+
+}
+
+#notificationsPage .notification-message.success {
+
+    color: #15803d;
+
+}
+
+#notificationsPage .notification-message.error {
+
+    color: var(--nt-red);
+
+}
+
+#notificationsPage .notification-message.warning {
+
+    color: #b45309;
+
+}
+
+
+/* ========================================
+   NOTIFICATION FILTER
+======================================== */
+
+.notification-filter {
+
+    display: flex;
+
+    align-items: center;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+    padding: 14px;
+
+    margin-bottom: 18px;
+
+    background: var(--nt-background);
+
+    border-radius: 12px;
+
+}
+
+.notification-filter label {
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    color: var(--nt-text);
+
+}
+
+#notificationFilter {
+
+    width: auto;
+
+    min-width: 170px;
+
+    min-height: 44px;
+
+    padding: 10px 14px;
+
+    background: var(--nt-white);
+
+    border: 1px solid var(--nt-border);
+
+    border-radius: 9px;
+
+    color: var(--nt-text);
+
+    font-size: 14px;
+
+}
+
+
+/* ========================================
+   NOTIFICATION LIST
+======================================== */
+
+.notification-list {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+}
+
+.notification-item {
+
+    position: relative;
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 14px;
+
+    padding: 18px;
+
+    border: 1px solid var(--nt-border);
+
+    border-radius: 13px;
+
+    background: var(--nt-white);
+
+    transition: background 0.2s ease;
+
+}
+
+.notification-item.unread {
+
+    background: #f0fdf4;
+
+    border-left: 4px solid var(--nt-green);
+
+}
+
+.notification-item.read {
+
+    background: var(--nt-white);
+
+    border-left: 4px solid #cbd5e1;
+
+}
+
+.notification-item-icon {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 48px;
+
+    height: 48px;
+
+    flex: 0 0 48px;
+
+    background: var(--nt-light-green);
+
+    border-radius: 13px;
+
+    font-size: 24px;
+
+}
+
+.notification-item-content {
+
+    flex: 1;
+
+    min-width: 0;
+
+    overflow-wrap: anywhere;
+
+}
+
+.notification-item-content h3 {
+
+    margin: 0 15px 6px 0;
+
+    color: var(--nt-green);
+
+    font-size: 16px;
+
+    font-weight: 750;
+
+}
+
+.notification-item-content p {
+
+    margin: 0 0 8px;
+
+    color: var(--nt-text);
+
+    font-size: 14px;
+
+}
+
+.notification-item-content small {
+
+    color: var(--nt-muted);
+
+    font-size: 11px;
+
+}
+
+.notification-unread-dot {
+
+    position: absolute;
+
+    top: 20px;
+
+    right: 16px;
+
+    width: 10px;
+
+    height: 10px;
+
+    border-radius: 50%;
+
+    background: #16a34a;
+
+}
+
+
+/* ========================================
+   NOTIFICATION ITEM ACTIONS
+======================================== */
+
+.notification-item-actions {
+
+    display: flex;
+
+    flex-wrap: wrap;
+
+    gap: 8px;
+
+    margin-top: 13px;
+
+}
+
+#notificationsPage .notification-item-actions button {
+
+    width: auto;
+
+    min-height: 40px;
+
+    padding: 8px 12px;
+
+    background: var(--nt-white);
+
+    color: var(--nt-green);
+
+    border: 1px solid #bbf7d0;
+
+    border-radius: 8px;
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+}
+
+#notificationsPage .notification-item-actions button:hover {
+
+    background: var(--nt-light-green);
+
+}
+
+#notificationsPage button[data-notification-action="delete"] {
+
+    color: var(--nt-red);
+
+    border-color: #fecaca;
+
+}
+
+#notificationsPage button[data-notification-action="delete"]:hover {
+
+    background: var(--nt-light-red);
+
+}
+
+
+/* ========================================
+   EMPTY AND LOADING STATES
+======================================== */
+
+.notification-empty {
+
+    padding: 38px 20px;
+
+    text-align: center;
+
+    background: var(--nt-background);
+
+    border: 1px dashed #cbd5e1;
+
+    border-radius: 13px;
+
+    color: var(--nt-muted);
+
+}
+
+.notification-empty-icon {
+
+    font-size: 44px;
+
+    margin-bottom: 12px;
+
+}
+
+.notification-empty h3 {
+
+    margin: 8px 0;
+
+    color: var(--nt-green);
+
+    font-size: 17px;
+
+}
+
+.notification-empty p {
+
+    margin: 0;
+
+    font-size: 13px;
+
+}
+
+
+/* ========================================
+   REGISTERED DEVICES
+======================================== */
+
+.notification-device-list {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+    margin-top: 18px;
+
+}
+
+.notification-device-card {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    flex-wrap: wrap;
+
+    gap: 12px;
+
+    padding: 16px;
+
+    background: var(--nt-background);
+
+    border: 1px solid var(--nt-border);
+
+    border-radius: 12px;
+
+}
+
+.notification-device-card h3 {
+
+    margin: 0 0 6px;
+
+    color: var(--nt-green);
+
+    font-size: 15px;
+
+}
+
+.notification-device-card p {
+
+    margin: 0;
+
+    font-size: 12px;
+
+}
+
+
+/* ========================================
+   FIREBASE SERVICE INFORMATION
+======================================== */
+
+.notification-service-info {
+
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 12px;
+
+    margin-top: 18px;
+
+}
+
+.notification-service-info p {
+
+    margin: 0;
+
+    padding: 14px;
+
+    background: var(--nt-background);
+
+    border: 1px solid var(--nt-border);
+
+    border-radius: 10px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.notification-service-info strong {
+
+    display: block;
+
+    margin-bottom: 5px;
+
+    color: var(--nt-green);
+
+    font-size: 12px;
+
+}
+
+
+/* ========================================
+   SECURITY INFORMATION
+======================================== */
+
+.notification-security-note {
+
+    padding: 20px;
+
+    background: var(--nt-light-gold);
+
+    border: 1px solid #fcd34d;
+
+    border-left: 5px solid var(--nt-gold);
+
+    border-radius: 13px;
+
+}
+
+.notification-security-note h3 {
+
+    margin: 0 0 8px;
+
+    color: #78350f;
+
+    font-size: 16px;
+
+}
+
+.notification-security-note p {
+
+    margin: 0;
+
+    color: #92400e;
+
+    font-size: 13px;
+
+    line-height: 1.8;
+
+}
+
+
+/* ========================================
+   GLOBAL TOAST CONTAINER
+======================================== */
+
+.notification-toast-container {
+
+    position: fixed;
+
+    right: max(
+        20px,
+        env(safe-area-inset-right)
+    );
+
+    bottom: max(
+        20px,
+        env(safe-area-inset-bottom)
+    );
+
+    z-index: 9999;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 12px;
+
+    width: min(
+        380px,
+        calc(100vw - 40px)
+    );
+
+    pointer-events: none;
+
+}
+
+
+/* ========================================
+   TOAST NOTIFICATION
+======================================== */
+
+.notification-toast {
+
+    position: relative;
+
+    display: flex;
+
+    align-items: flex-start;
+
+    gap: 12px;
+
+    padding: 17px;
+
+    background: var(--nt-white);
+
+    color: var(--nt-text);
+
+    border: 1px solid var(--nt-border);
+
+    border-left: 5px solid var(--nt-gold);
+
+    border-radius: 15px;
+
+    box-shadow:
+        0 12px 35px rgba(0, 0, 0, 0.18);
+
+    pointer-events: auto;
+
+    animation:
+        notificationSlideIn 0.35s ease-out;
+
+}
+
+.notification-toast-icon {
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 42px;
+
+    height: 42px;
+
+    flex: 0 0 42px;
+
+    border-radius: 12px;
+
+    background: var(--nt-light-green);
+
+    font-size: 22px;
+
+}
+
+.notification-toast-content {
+
+    flex: 1;
+
+    min-width: 0;
+
+    padding-right: 20px;
+
+    overflow-wrap: anywhere;
+
+}
+
+.notification-toast-content strong {
+
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: var(--nt-green);
+
+    font-size: 15px;
+
+}
+
+.notification-toast-content p {
+
+    margin: 0 0 10px;
+
+    color: var(--nt-muted);
+
+    font-size: 13px;
+
+    line-height: 1.5;
+
+}
+
+.notification-toast .notification-toast-open {
+
+    width: auto;
+
+    min-height: 36px;
+
+    padding: 7px 12px;
+
+    border: 0;
+
+    border-radius: 7px;
+
+    background: var(--nt-green);
+
+    color: var(--nt-white);
+
+    font-size: 12px;
+
+    font-weight: 700;
+
+    cursor: pointer;
+
+}
+
+.notification-toast .notification-toast-close {
+
+    position: absolute;
+
+    top: 7px;
+
+    right: 7px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    width: 32px;
+
+    height: 32px;
+
+    padding: 0;
+
+    background: transparent;
+
+    border: 0;
+
+    color: var(--nt-muted);
+
+    font-size: 24px;
+
+    cursor: pointer;
+
+}
+
+.notification-toast .notification-toast-close:hover {
+
+    color: var(--nt-red);
+
+}
+
+
+/* ========================================
+   TOAST ANIMATION
+======================================== */
+
+@keyframes notificationSlideIn {
+
+    from {
+
+        opacity: 0;
+
+        transform: translateY(25px);
+
+    }
+
+    to {
+
+        opacity: 1;
+
+        transform: translateY(0);
+
+    }
+
+}
+
+
+/* ========================================
+   ACCESSIBILITY
+======================================== */
+
+#notificationsPage button:focus-visible,
+#notificationsPage select:focus-visible,
+.notification-toast button:focus-visible,
+#notificationsNavBtn:focus-visible {
+
+    outline: 3px solid var(--nt-gold);
+
+    outline-offset: 3px;
+
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 1024px) {
+
+    .notification-stats {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+    }
+
+    .notification-header {
+
+        padding: 22px;
+
+    }
+
+}
+
+
+/* ========================================
+   MOBILE RESPONSIVE DESIGN
+======================================== */
+
+@media (max-width: 600px) {
+
+    .notification-header {
+
+        padding: 18px;
+
+        border-radius: 14px;
+
+    }
+
+    .notification-header h1 {
+
+        font-size: 23px;
+
+    }
+
+    .notification-header p {
+
+        font-size: 13px;
+
+    }
+
+    .notification-stats {
+
+        gap: 10px;
+
+    }
+
+    .notification-stat-card {
+
+        padding: 15px;
+
+        border-radius: 12px;
+
+    }
+
+    .notification-stat-card strong {
+
+        font-size: 27px;
+
+    }
+
+    .notification-stat-card span {
+
+        font-size: 11px;
+
+    }
+
+    .notification-panel {
+
+        padding: 16px;
+
+        border-radius: 13px;
+
+    }
+
+    .notification-panel h2 {
+
+        font-size: 18px;
+
+    }
+
+    .notification-setting-row {
+
+        gap: 12px;
+
+        flex-wrap: wrap;
+
+        padding: 17px 0;
+
+    }
+
+    .notification-setting-row h3 {
+
+        font-size: 14px;
+
+    }
+
+    .notification-setting-row p {
+
+        font-size: 12px;
+
+    }
+
+    .notification-setting-row > div {
+
+        flex: 1 1 170px;
+
+    }
+
+    .notification-actions {
+
+        gap: 8px;
+
+    }
+
+    #notificationsPage .notification-actions > button {
+
+        flex: 1 1 140px;
+
+        min-height: 44px;
+
+    }
+
+    .notification-service-info {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .notification-filter {
+
+        align-items: stretch;
+
+        flex-direction: column;
+
+    }
+
+    #notificationFilter {
+
+        width: 100%;
+
+    }
+
+    .notification-item {
+
+        padding: 14px;
+
+        gap: 10px;
+
+    }
+
+    .notification-item-icon {
+
+        width: 38px;
+
+        height: 38px;
+
+        flex-basis: 38px;
+
+        font-size: 19px;
+
+    }
+
+    .notification-item-content h3 {
+
+        font-size: 14px;
+
+    }
+
+    .notification-item-content p {
+
+        font-size: 12px;
+
+    }
+
+    .notification-toast-container {
+
+        right: max(
+            12px,
+            env(safe-area-inset-right)
+        );
+
+        left: max(
+            12px,
+            env(safe-area-inset-left)
+        );
+
+        bottom: max(
+            12px,
+            env(safe-area-inset-bottom)
+        );
+
+        width: auto;
+
+    }
+
+}
+
+
+/* ========================================
+   SMALL MOBILE DEVICES
+======================================== */
+
+@media (max-width: 360px) {
+
+    .notification-stats {
+
+        grid-template-columns: 1fr;
+
+    }
+
+    .notification-stat-card {
+
+        padding: 14px;
+
+    }
+
+    #notificationsPage .notification-actions > button {
+
+        flex-basis: 100%;
+
+    }
+
+}
+
+
+/* ========================================
+   REDUCED MOTION SUPPORT
+======================================== */
+
+@media (prefers-reduced-motion: reduce) {
+
+    #notificationsPage *,
+    .notification-toast,
+    .notification-toast * {
+
+        animation: none !important;
+
+        transition: none !important;
+
+    }
+
+}
+
+
+/* ========================================
+   PRINT SUPPORT
+======================================== */
+
+@media print {
+
+    .notification-toast-container,
+    .notification-actions,
+    .notification-item-actions,
+    .notification-switch,
+    .notification-filter,
+    .notification-badge {
+
+        display: none !important;
+
+    }
+
+    .notification-panel,
+    .notification-stat-card,
+    .notification-item {
+
+        box-shadow: none;
+
+        break-inside: avoid;
+
+    }
+
+}
+
+
+/* ========================================
+   END OF ADMIN-NOTIFICATIONS.CSS
+   VERSION 1.0.0
+   PHASE 10 - STEP 4
+======================================== */
