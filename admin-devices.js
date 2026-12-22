@@ -45,7 +45,7 @@ import {
 const $ = id => document.getElementById(id);
 
 const VAPID_KEY =
-    "PASTE_YOUR_PUBLIC_VAPID_KEY_HERE";
+    "BL_nUuOT5Z9ywZrYWz4a4QkcMbj5kdJRCvGGVAXDJ7NZOj7M8wEpJAxzPk2pzaKLSCKeWcn_gSxi0Fu3mq9iL3U";
 
 const DEVICE_COLLECTION =
     COLLECTIONS.ADMIN_DEVICES;
