@@ -445,7 +445,6 @@ function updateStatistics() {
 
     );
 
-    setText("registeredDeviceCount", 0);
 
     const badge = $("notificationBadge");
 
