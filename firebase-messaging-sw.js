@@ -95,13 +95,13 @@ importScripts(
 
 const firebaseConfig = {
 
-    apiKey: "YOUR_EXISTING_API_KEY",
+    apiKey: "AIzaSyC8ZWFidyvx_zpAgDdV9lpJAHNTWbojGhM",
 
     authDomain: "sirohi-goat-farm.firebaseapp.com",
 
     projectId: "sirohi-goat-farm",
 
-    storageBucket: "YOUR_EXISTING_STORAGE_BUCKET",
+    storageBucket: "sirohi-goat-farm.firebasestorage.app",
 
     messagingSenderId: "265802773310",
 
