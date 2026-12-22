@@ -1806,6 +1806,142 @@ document.addEventListener(
 
 );
 
+// ========================================
+// FIREBASE SERVICE WORKER REGISTRATION
+// PHASE 10 - STEP 5
+// ========================================
+
+let messagingServiceWorker = null;
+
+async function registerMessagingServiceWorker() {
+
+    if (!isAdmin()) {
+
+        return null;
+
+    }
+
+    if (
+
+        !window.isSecureContext
+
+        || !("serviceWorker" in navigator)
+
+    ) {
+
+        console.warn(
+
+            "Service workers are not supported."
+
+        );
+
+        return null;
+
+    }
+
+    try {
+
+        const workerURL = new URL(
+
+            "./firebase-messaging-sw.js",
+
+            import.meta.url
+
+        );
+
+        const scopeURL = new URL(
+
+            "./",
+
+            import.meta.url
+
+        );
+
+        // Avoid replacing an unrelated service worker.
+
+        const existing = await navigator.serviceWorker
+            .getRegistration(scopeURL.href);
+
+        if (existing) {
+
+            const worker = existing.active
+
+                || existing.waiting
+
+                || existing.installing;
+
+            if (
+
+                worker
+
+                && worker.scriptURL !== workerURL.href
+
+            ) {
+
+                throw new Error(
+
+                    "Another service worker is already registered."
+
+                );
+
+            }
+
+        }
+
+        messagingServiceWorker =
+
+            await navigator.serviceWorker.register(
+
+                workerURL.href,
+
+                {
+
+                    scope: scopeURL.href
+
+                }
+
+            );
+
+        console.log(
+
+            "Firebase messaging service worker registered:",
+
+            messagingServiceWorker.scope
+
+        );
+
+        return messagingServiceWorker;
+
+    } catch (error) {
+
+        console.error(
+
+            "Service worker registration failed:",
+
+            error
+
+        );
+
+        return null;
+
+    }
+
+}
+
+
+// ========================================
+// REGISTER FOR AUTHORIZED ADMIN
+// ========================================
+
+onAuthStateChanged(auth, user => {
+
+    if (user && user.uid === ADMIN_UID) {
+
+        registerMessagingServiceWorker();
+
+    }
+
+});
 
 // ========================================
 // END OF ADMIN-NOTIFICATIONS.JS
