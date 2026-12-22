@@ -29,6 +29,9 @@ import {
     runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
+import {
+    unregisterDeviceBeforeLogout
+} from "./admin-devices.js";
 
 // ========================================
 // GLOBAL VARIABLES
@@ -706,7 +709,7 @@ if (requestedPage === "#requestsPage") {
 
 
 // ========================================
-// LOGOUT
+// SECURE ADMIN LOGOUT
 // ========================================
 
 $("logoutBtn").addEventListener(
@@ -715,7 +718,13 @@ $("logoutBtn").addEventListener(
 
     async () => {
 
+        const button = $("logoutBtn");
+
+        button.disabled = true;
+
         try {
+
+            await unregisterDeviceBeforeLogout();
 
             await signOut(auth);
 
@@ -725,18 +734,32 @@ $("logoutBtn").addEventListener(
 
                 "appMessage",
 
-                error.message,
+                "Unable to securely unregister device: "
+                    + error.message,
 
                 true
 
             );
+
+            if (confirm(
+
+                "Device cleanup failed. Log out anyway?"
+
+            )) {
+
+                await signOut(auth);
+
+            }
+
+        } finally {
+
+            button.disabled = false;
 
         }
 
     }
 
 );
-
 
 // ========================================
 // STOP FIREBASE LISTENERS
