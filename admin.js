@@ -636,7 +636,25 @@ onAuthStateChanged(auth, async user => {
 
         $("dashboardSection").hidden = false;
 
-        showPage("dashboardPage");
+        // ========================================
+// NOTIFICATION DEEP LINK NAVIGATION
+// ========================================
+
+const requestedPage = window.location.hash;
+
+if (requestedPage === "#requestsPage") {
+
+    showPage("requestsPage");
+
+} else if (requestedPage === "#notificationsPage") {
+
+    showPage("notificationsPage");
+
+} else {
+
+    showPage("dashboardPage");
+
+}
 
         loadGoats();
 
