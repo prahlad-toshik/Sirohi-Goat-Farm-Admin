@@ -40,16 +40,44 @@ const ADMIN_UID = "TpXxNK1JFUdx2ajD03FUjaWe33w1";
 
 // Collection Names
 
-const COLLECTIONS = Object.freeze({
+// ========================================
+// FIRESTORE COLLECTIONS
+// VERSION 4.0.0
+// PHASE 10 - NOTIFICATION SYSTEM
+// ========================================
+
+export const COLLECTIONS = Object.freeze({
+
+    // Goat Inventory
     GOATS: "goats",
+
+    // Official Bookings
     BOOKINGS: "bookings",
+
+    // Farm Settings
     SETTINGS: "settings",
+
+    // Admin Records
     ADMINS: "admins",
+
+    // Online Booking Requests
     BOOKING_REQUESTS: "bookingRequests",
+
+    // Duplicate Booking Prevention
     BOOKING_LOCKS: "bookingLocks",
+
+    // Customer Booking Tracking
     BOOKING_TRACKING: "bookingTracking",
+
+    // Registered Notification Devices
     ADMIN_DEVICES: "adminDevices",
-    NOTIFICATION_LOGS: "notificationLogs"
+
+    // Notification Delivery History
+    NOTIFICATION_LOGS: "notificationLogs",
+
+    // Notification Processing State
+    NOTIFICATION_STATE: "notificationState"
+
 });
 
 // Export Firebase Services
@@ -61,3 +89,34 @@ export {
     ADMIN_UID,
     COLLECTIONS
 };
+
+// ========================================
+// NOTIFICATION CONFIGURATION
+// ========================================
+
+export const NOTIFICATION_CONFIG = Object.freeze({
+
+    ENABLED: true,
+
+    VERSION: "1.0.0",
+
+    PROJECT_ID: "sirohi-goat-farm",
+
+    SENDER_ID: "265802773310",
+
+    WORKER_URL:
+        "https://sirohi-goat-notifications.goatcare6.workers.dev",
+
+    VAPID_KEY:
+        "PASTE_YOUR_PUBLIC_VAPID_KEY_HERE",
+
+    SERVICE_WORKER:
+        "./firebase-messaging-sw.js",
+
+    DEFAULT_SOUND: true,
+
+    DEFAULT_BOOKING_ALERTS: true,
+
+    MAX_NOTIFICATION_HISTORY: 50
+
+});
