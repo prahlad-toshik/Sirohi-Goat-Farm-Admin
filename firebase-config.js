@@ -108,7 +108,7 @@ export const NOTIFICATION_CONFIG = Object.freeze({
         "https://sirohi-goat-notifications.goatcare6.workers.dev",
 
     VAPID_KEY:
-        "PASTE_YOUR_PUBLIC_VAPID_KEY_HERE",
+        "BL_nUuOT5Z9ywZrYWz4a4QkcMbj5kdJRCvGGVAXDJ7NZOj7M8wEpJAxzPk2pzaKLSCKeWcn_gSxi0Fu3mq9iL3U",
 
     SERVICE_WORKER:
         "./firebase-messaging-sw.js",
