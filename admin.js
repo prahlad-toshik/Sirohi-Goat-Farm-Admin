@@ -594,13 +594,14 @@ $("loginForm").addEventListener(
 
             showMessage(
 
-                "loginError",
+    "loginError",
 
-                "Login failed or access denied.",
+    "Login failed: " +
+        (error.code || error.message),
 
-                true
+    true
 
-            );
+);
 
         } finally {
 
