@@ -821,16 +821,22 @@ function stopListeners() {
 
 
 // ========================================
-// NAVIGATION
+// SAFE NAVIGATION
 // ========================================
 
 function showPage(pageId) {
+
+    const targetPage = $(pageId)
+        || $("dashboardPage");
+
+    if (!targetPage) return;
 
     document.querySelectorAll(".page")
 
         .forEach(page => {
 
-            page.hidden = page.id !== pageId;
+            page.hidden =
+                page.id !== targetPage.id;
 
         });
 
@@ -842,41 +848,13 @@ function showPage(pageId) {
 
                 "active",
 
-                button.dataset.page === pageId
+                button.dataset.page === targetPage.id
 
             );
 
         });
 
 }
-
-document.querySelectorAll("[data-page]")
-
-    .forEach(button => {
-
-        button.addEventListener("click", () => {
-
-            if (!isAdmin()) return;
-
-            showMessage("appMessage", "");
-
-            if (
-
-                button.dataset.page === "addGoatPage"
-
-            ) {
-
-                resetGoatForm();
-
-            }
-
-            showPage(button.dataset.page);
-
-        });
-
-    });
-
-
 // ========================================
 // LOAD GOATS
 // ========================================
