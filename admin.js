@@ -29,9 +29,9 @@ import {
     runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
-import {
-    unregisterDeviceBeforeLogout
-} from "./admin-devices.js";
+//import {
+  //  unregisterDeviceBeforeLogout
+//} from "./admin-devices.js";
 
 // ========================================
 // GLOBAL VARIABLES
