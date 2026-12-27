@@ -710,6 +710,8 @@ if (requestedPage === "#requestsPage") {
 
 // ========================================
 // SECURE ADMIN LOGOUT
+// VERSION 2.1.1
+// NOTIFICATION DEPENDENCY ISOLATION
 // ========================================
 
 $("logoutBtn").addEventListener(
@@ -724,32 +726,63 @@ $("logoutBtn").addEventListener(
 
         try {
 
-            await unregisterDeviceBeforeLogout();
+            // Load notification module only
+            // when logout is requested.
+
+            try {
+
+                const deviceModule =
+                    await import("./admin-devices.js");
+
+                if (
+                    typeof deviceModule
+                        .unregisterDeviceBeforeLogout
+                        !== "function"
+                ) {
+
+                    throw new Error(
+                        "Device cleanup function unavailable."
+                    );
+
+                }
+
+                await deviceModule
+                    .unregisterDeviceBeforeLogout();
+
+            } catch (deviceError) {
+
+                console.warn(
+                    "Notification cleanup failed:",
+                    deviceError
+                );
+
+                const proceed = confirm(
+
+                    "Notification device cleanup failed. " +
+                    "This device may continue receiving notifications. " +
+                    "Log out anyway?"
+
+                );
+
+                if (!proceed) return;
+
+            }
 
             await signOut(auth);
 
         } catch (error) {
 
+            console.error("Logout error:", error);
+
             showMessage(
 
                 "appMessage",
 
-                "Unable to securely unregister device: "
-                    + error.message,
+                "Logout failed: " + error.message,
 
                 true
 
             );
-
-            if (confirm(
-
-                "Device cleanup failed. Log out anyway?"
-
-            )) {
-
-                await signOut(auth);
-
-            }
 
         } finally {
 
