@@ -1,5 +1,9 @@
-// Sirohi Goat Farm & Breeding Setup
-// Firebase Configuration
+// ========================================
+// SIROHI GOAT FARM & BREEDING SETUP
+// FIREBASE CONFIGURATION
+// VERSION 4.0.1
+// PHASE 10 - LOGIN FIX
+// ========================================
 
 import { initializeApp } from
 "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
@@ -10,91 +14,82 @@ import { getAuth } from
 import { getFirestore } from
 "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
-// Firebase Project Configuration
+
+// ========================================
+// FIREBASE PROJECT CONFIGURATION
+// ========================================
 
 const firebaseConfig = {
+
     apiKey: "AIzaSyC8ZWFidyvx_zpAgDdV9lpJAHNTWbojGhM",
+
     authDomain: "sirohi-goat-farm.firebaseapp.com",
+
     projectId: "sirohi-goat-farm",
+
     storageBucket: "sirohi-goat-farm.firebasestorage.app",
+
     messagingSenderId: "265802773310",
+
     appId: "1:265802773310:web:afa1d550a03df31f40f26f",
+
     measurementId: "G-JCFBP50Y24"
+
 };
 
-// Initialize Firebase
+
+// ========================================
+// INITIALIZE FIREBASE
+// ========================================
 
 const app = initializeApp(firebaseConfig);
 
-// Firebase Authentication
-
 const auth = getAuth(app);
-
-// Cloud Firestore Database
 
 const db = getFirestore(app);
 
-// Authorized Admin UID
+
+// ========================================
+// AUTHORIZED ADMIN UID
+// ========================================
 
 const ADMIN_UID = "TpXxNK1JFUdx2ajD03FUjaWe33w1";
 
-// Collection Names
 
 // ========================================
 // FIRESTORE COLLECTIONS
-// VERSION 4.0.0
-// PHASE 10 - NOTIFICATION SYSTEM
 // ========================================
 
-export const COLLECTIONS = Object.freeze({
+const COLLECTIONS = Object.freeze({
 
-    // Goat Inventory
     GOATS: "goats",
 
-    // Official Bookings
     BOOKINGS: "bookings",
 
-    // Farm Settings
     SETTINGS: "settings",
 
-    // Admin Records
     ADMINS: "admins",
 
-    // Online Booking Requests
     BOOKING_REQUESTS: "bookingRequests",
 
-    // Duplicate Booking Prevention
     BOOKING_LOCKS: "bookingLocks",
 
-    // Customer Booking Tracking
     BOOKING_TRACKING: "bookingTracking",
 
-    // Registered Notification Devices
     ADMIN_DEVICES: "adminDevices",
 
-    // Notification Delivery History
     NOTIFICATION_LOGS: "notificationLogs",
 
-    // Notification Processing State
     NOTIFICATION_STATE: "notificationState"
 
 });
 
-// Export Firebase Services
-
-export {
-    app,
-    auth,
-    db,
-    ADMIN_UID,
-    COLLECTIONS
-};
 
 // ========================================
 // NOTIFICATION CONFIGURATION
 // ========================================
 
-export const NOTIFICATION_CONFIG = Object.freeze({
+const NOTIFICATION_CONFIG = Object.freeze({
 
     ENABLED: true,
 
@@ -120,3 +115,24 @@ export const NOTIFICATION_CONFIG = Object.freeze({
     MAX_NOTIFICATION_HISTORY: 50
 
 });
+
+
+// ========================================
+// EXPORT ALL FIREBASE SERVICES
+// ========================================
+
+export {
+
+    app,
+
+    auth,
+
+    db,
+
+    ADMIN_UID,
+
+    COLLECTIONS,
+
+    NOTIFICATION_CONFIG
+
+};
