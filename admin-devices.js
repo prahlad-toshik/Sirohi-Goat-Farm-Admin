@@ -1,16 +1,18 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN DEVICE MANAGEMENT
-// VERSION 1.0.0
-// PHASE 10 - STEP 6
+// VERSION 1.1.0
+// PHASE 10 - LOGIN & REGISTRATION FIX
 // FILE: admin-devices.js
 // ========================================
 
 import {
+    app,
     auth,
     db,
     ADMIN_UID,
-    COLLECTIONS
+    COLLECTIONS,
+    NOTIFICATION_CONFIG
 } from "./firebase-config.js";
 
 import {
@@ -18,23 +20,12 @@ import {
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 
 import {
-    getApp
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-
-import {
-    getMessaging,
-    getToken,
-    deleteToken,
-    isSupported
-} from "https://www.gstatic.com/firebasejs/13.5.0/firebase-messaging.js";
-
-import {
     collection,
     doc,
-    setDoc,
     deleteDoc,
     onSnapshot,
-    serverTimestamp
+    serverTimestamp,
+    runTransaction
 } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 
@@ -45,13 +36,15 @@ import {
 const $ = id => document.getElementById(id);
 
 const VAPID_KEY =
-    "BL_nUuOT5Z9ywZrYWz4a4QkcMbj5kdJRCvGGVAXDJ7NZOj7M8wEpJAxzPk2pzaKLSCKeWcn_gSxi0Fu3mq9iL3U";
+    NOTIFICATION_CONFIG.VAPID_KEY;
 
 const DEVICE_COLLECTION =
-    COLLECTIONS.ADMIN_DEVICES;
+    COLLECTIONS.ADMIN_DEVICES || "adminDevices";
 
 const DEVICE_STORAGE_KEY =
     `sirohi_admin_device_${ADMIN_UID}`;
+
+let messagingSDK = null;
 
 let messaging = null;
 
@@ -62,6 +55,8 @@ let registeredDevices = [];
 let processing = false;
 
 let sessionVersion = 0;
+
+let messagingSupported = false;
 
 
 // ========================================
@@ -86,6 +81,35 @@ function requireAdmin() {
 
 
 // ========================================
+// SAFE DOM HELPERS
+// ========================================
+
+function setText(id, value) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.textContent = value;
+
+    }
+
+}
+
+function setDisabled(id, disabled) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.disabled = disabled;
+
+    }
+
+}
+
+
+// ========================================
 // SAFE HTML
 // ========================================
 
@@ -98,9 +122,13 @@ function escapeHTML(value) {
         char => ({
 
             "&": "&amp;",
+
             "<": "&lt;",
+
             ">": "&gt;",
+
             '"': "&quot;",
+
             "'": "&#39;"
 
         })[char]
@@ -111,15 +139,12 @@ function escapeHTML(value) {
 
 
 // ========================================
-// STATUS MESSAGE
+// STATUS MESSAGES
 // ========================================
 
 function showDeviceMessage(
-
     message,
-
     type = "success"
-
 ) {
 
     const element =
@@ -131,6 +156,101 @@ function showDeviceMessage(
 
     element.className =
         `notification-message ${type}`;
+
+}
+
+
+// ========================================
+// LAZY FIREBASE MESSAGING IMPORT
+// ========================================
+
+async function loadMessagingSDK() {
+
+    if (!messagingSDK) {
+
+        messagingSDK = await import(
+
+            "https://www.gstatic.com/firebasejs/13.5.0/firebase-messaging.js"
+
+        );
+
+    }
+
+    return messagingSDK;
+
+}
+
+
+// ========================================
+// CHECK MESSAGING SUPPORT
+// ========================================
+
+async function checkMessagingSupport() {
+
+    try {
+
+        if (
+
+            !window.isSecureContext
+
+            || !("serviceWorker" in navigator)
+
+            || !("Notification" in window)
+
+            || !("PushManager" in window)
+
+        ) {
+
+            return false;
+
+        }
+
+        const sdk = await loadMessagingSDK();
+
+        return await sdk.isSupported();
+
+    } catch (error) {
+
+        console.warn(
+
+            "FCM support check failed:",
+
+            error.message
+
+        );
+
+        return false;
+
+    }
+
+}
+
+
+// ========================================
+// INITIALIZE MESSAGING
+// ========================================
+
+async function initializeMessaging() {
+
+    if (!await checkMessagingSupport()) {
+
+        throw new Error(
+
+            "Push notifications are not supported on this device."
+
+        );
+
+    }
+
+    const sdk = await loadMessagingSDK();
+
+    if (!messaging) {
+
+        messaging = sdk.getMessaging(app);
+
+    }
+
+    return messaging;
 
 }
 
@@ -163,6 +283,7 @@ function getCurrentDeviceId() {
 
 }
 
+
 function getOrCreateDeviceId() {
 
     const existing = getCurrentDeviceId();
@@ -192,93 +313,6 @@ function getOrCreateDeviceId() {
     );
 
     return id;
-
-}
-
-
-// ========================================
-// DEVICE INFORMATION
-// ========================================
-
-function getDeviceName() {
-
-    const ua = navigator.userAgent;
-
-    if (
-
-        /iPad/i.test(ua)
-
-        || (
-
-            navigator.platform === "MacIntel"
-
-            && navigator.maxTouchPoints > 1
-
-        )
-
-    ) {
-
-        return "Apple iPad";
-
-    }
-
-    if (/iPhone/i.test(ua)) {
-
-        return "Apple iPhone";
-
-    }
-
-    if (/Android/i.test(ua)) {
-
-        return "Android Device";
-
-    }
-
-    if (/Windows/i.test(ua)) {
-
-        return "Windows Computer";
-
-    }
-
-    if (/Macintosh/i.test(ua)) {
-
-        return "Apple Mac";
-
-    }
-
-    return "Web Browser";
-
-}
-
-function getBrowserName() {
-
-    const ua = navigator.userAgent;
-
-    if (/Edg|EdgiOS|EdgA/i.test(ua)) {
-
-        return "Microsoft Edge";
-
-    }
-
-    if (/Chrome|CriOS/i.test(ua)) {
-
-        return "Google Chrome";
-
-    }
-
-    if (/Firefox|FxiOS/i.test(ua)) {
-
-        return "Firefox";
-
-    }
-
-    if (/Safari/i.test(ua)) {
-
-        return "Safari";
-
-    }
-
-    return "Other Browser";
 
 }
 
@@ -323,66 +357,16 @@ function formatDate(value) {
 
 
 // ========================================
-// CHECK FCM SUPPORT
-// ========================================
-
-async function checkMessagingSupport() {
-
-    try {
-
-        return window.isSecureContext
-
-            && "serviceWorker" in navigator
-
-            && "Notification" in window
-
-            && await isSupported();
-
-    } catch {
-
-        return false;
-
-    }
-
-}
-
-
-// ========================================
-// INITIALIZE FIREBASE MESSAGING
-// ========================================
-
-async function initializeMessaging() {
-
-    if (!await checkMessagingSupport()) {
-
-        throw new Error(
-
-            "Firebase push messaging is not supported on this device."
-
-        );
-
-    }
-
-    if (!messaging) {
-
-        messaging = getMessaging(getApp());
-
-    }
-
-    return messaging;
-
-}
-
-
-// ========================================
-// GET MESSAGING SERVICE WORKER
+// SERVICE WORKER REGISTRATION
 // ========================================
 
 async function getMessagingWorker() {
 
     const workerURL = new URL(
 
-        "./firebase-messaging-sw.js",
+        NOTIFICATION_CONFIG.SERVICE_WORKER
+
+        || "./firebase-messaging-sw.js",
 
         import.meta.url
 
@@ -396,13 +380,17 @@ async function getMessagingWorker() {
 
     );
 
-    const existing = await navigator.serviceWorker
+    const existing =
 
-        .getRegistration(scopeURL.href);
+        await navigator.serviceWorker
+
+            .getRegistration(scopeURL.href);
 
     if (existing) {
 
-        const worker = existing.active
+        const worker =
+
+            existing.active
 
             || existing.waiting
 
@@ -440,19 +428,27 @@ async function getMessagingWorker() {
 
         );
 
-    if (registration.active) {
+    if (
+
+        registration.active?.state === "activated"
+
+    ) {
 
         return registration;
 
     }
 
-    // Wait for worker activation.
-
     await new Promise((resolve, reject) => {
 
         const timer = setInterval(() => {
 
-            if (registration.active) {
+            if (
+
+                registration.active?.state
+
+                === "activated"
+
+            ) {
 
                 clearInterval(timer);
 
@@ -468,11 +464,15 @@ async function getMessagingWorker() {
 
             clearInterval(timer);
 
-            reject(new Error(
+            reject(
 
-                "Service worker activation timed out."
+                new Error(
 
-            ));
+                    "Service worker activation failed."
+
+                )
+
+            );
 
         }, 15000);
 
@@ -485,6 +485,7 @@ async function getMessagingWorker() {
 
 // ========================================
 // REGISTER CURRENT DEVICE
+// FIRESTORE RULES V4.0.0 COMPATIBLE
 // ========================================
 
 async function registerCurrentDevice() {
@@ -493,31 +494,27 @@ async function registerCurrentDevice() {
 
     if (processing) return;
 
-    const button = $("registerCurrentDeviceBtn");
-
     const currentSession = sessionVersion;
 
     processing = true;
 
-    button.disabled = true;
+    setDisabled(
 
-    button.textContent = "Registering...";
+        "registerCurrentDeviceBtn",
 
-    let tokenGenerated = false;
+        true
 
-    let registrationSaved = false;
+    );
+
+    setText(
+
+        "registerCurrentDeviceBtn",
+
+        "Registering..."
+
+    );
 
     try {
-
-        if (!DEVICE_COLLECTION) {
-
-            throw new Error(
-
-                "ADMIN_DEVICES collection is not configured."
-
-            );
-
-        }
 
         if (
 
@@ -529,29 +526,21 @@ async function registerCurrentDevice() {
 
             throw new Error(
 
-                "Please configure your public VAPID key."
+                "Public VAPID key is missing."
 
             );
 
         }
 
-        if (
-
-            !window.isSecureContext
-
-            || !("Notification" in window)
-
-        ) {
+        if (!("Notification" in window)) {
 
             throw new Error(
 
-                "Browser notifications are not supported."
+                "Browser notifications are unsupported."
 
             );
 
         }
-
-        // Request permission directly from user action.
 
         const permission =
 
@@ -561,7 +550,7 @@ async function registerCurrentDevice() {
 
             throw new Error(
 
-                "Notification permission was not granted."
+                "Notification permission not granted."
 
             );
 
@@ -569,15 +558,11 @@ async function registerCurrentDevice() {
 
         requireAdmin();
 
-        if (currentSession !== sessionVersion) {
-
-            throw new Error("Admin session changed.");
-
-        }
-
-        const messagingInstance =
+        const instance =
 
             await initializeMessaging();
+
+        const sdk = await loadMessagingSDK();
 
         const registration =
 
@@ -585,15 +570,17 @@ async function registerCurrentDevice() {
 
         const deviceId = getOrCreateDeviceId();
 
-        const token = await getToken(
+        const token = await sdk.getToken(
 
-            messagingInstance,
+            instance,
 
             {
 
                 vapidKey: VAPID_KEY,
 
-                serviceWorkerRegistration: registration
+                serviceWorkerRegistration:
+
+                    registration
 
             }
 
@@ -603,19 +590,21 @@ async function registerCurrentDevice() {
 
             throw new Error(
 
-                "Unable to generate FCM device token."
+                "FCM token generation failed."
 
             );
 
         }
 
-        tokenGenerated = true;
-
         requireAdmin();
 
         if (currentSession !== sessionVersion) {
 
-            throw new Error("Admin session changed.");
+            throw new Error(
+
+                "Admin session changed."
+
+            );
 
         }
 
@@ -629,93 +618,113 @@ async function registerCurrentDevice() {
 
         );
 
-        await setDoc(deviceRef, {
+        // Preserve createdAt on repeated registration.
 
-            deviceId,
+        await runTransaction(
 
-            adminUid: ADMIN_UID,
+            db,
 
-            token,
+            async transaction => {
 
-            deviceName: getDeviceName(),
+                requireAdmin();
 
-            browser: getBrowserName(),
+                const snapshot =
 
-            platform: "Web",
+                    await transaction.get(deviceRef);
 
-            enabled: true,
+                if (
 
-            updatedAt: serverTimestamp()
+                    currentSession !== sessionVersion
 
-        });
+                ) {
 
-        registrationSaved = true;
+                    throw new Error(
 
-        if (
+                        "Admin session changed."
 
-            currentSession === sessionVersion
+                    );
 
-            && isAdmin()
+                }
 
-        ) {
+                if (snapshot.exists()) {
 
-            showDeviceMessage(
+                    transaction.update(deviceRef, {
 
-                "Device registered successfully."
+                        token,
 
-            );
+                        enabled: true,
 
-        }
+                        updatedAt: serverTimestamp()
 
-    } catch (error) {
+                    });
 
-        // Attempt cleanup if registration failed.
+                } else {
 
-        if (
+                    transaction.set(deviceRef, {
 
-            tokenGenerated
+                        uid: ADMIN_UID,
 
-            && !registrationSaved
+                        token,
 
-            && messaging
+                        platform: "web",
 
-        ) {
+                        enabled: true,
 
-            try {
+                        createdAt: serverTimestamp(),
 
-                await deleteToken(messaging);
+                        updatedAt: serverTimestamp()
 
-            } catch {
+                    });
 
-                console.warn(
-
-                    "Local token cleanup failed."
-
-                );
+                }
 
             }
 
-        }
+        );
 
-        if (isAdmin()) {
+        showDeviceMessage(
 
-            showDeviceMessage(
+            "Device registered successfully."
 
-                error.message,
+        );
 
-                "error"
+    } catch (error) {
 
-            );
+        console.error(
 
-        }
+            "Device registration failed:",
+
+            error.code || error.message
+
+        );
+
+        showDeviceMessage(
+
+            error.code || error.message,
+
+            "error"
+
+        );
 
     } finally {
 
         processing = false;
 
-        button.textContent = "Register This Device";
+        setText(
 
-        button.disabled = !isAdmin();
+            "registerCurrentDeviceBtn",
+
+            "Register This Device"
+
+        );
+
+        setDisabled(
+
+            "registerCurrentDeviceBtn",
+
+            !isAdmin() || !messagingSupported
+
+        );
 
     }
 
@@ -723,29 +732,39 @@ async function registerCurrentDevice() {
 
 
 // ========================================
-// UPDATE REGISTERED DEVICE COUNTER
+// UPDATE DEVICE COUNTER
 // ========================================
 
 function updateDeviceCounter() {
 
-    $("registeredDeviceCount").textContent =
+    const count = registeredDevices.filter(
 
-        registeredDevices.filter(
+        device => device.enabled === true
 
-            device => device.enabled === true
+    ).length;
 
-        ).length;
+    setText(
+
+        "registeredDeviceCount",
+
+        count
+
+    );
 
 }
 
 
 // ========================================
-// DISPLAY REGISTERED DEVICES
+// RENDER REGISTERED DEVICES
 // ========================================
 
 function renderRegisteredDevices() {
 
     const container = $("registeredDevicesList");
+
+    if (!container) return;
+
+    updateDeviceCounter();
 
     if (!isAdmin()) {
 
@@ -754,8 +773,6 @@ function renderRegisteredDevices() {
         return;
 
     }
-
-    updateDeviceCounter();
 
     if (!registeredDevices.length) {
 
@@ -767,9 +784,9 @@ function renderRegisteredDevices() {
 
                 <p>
 
-                    Register this device to prepare
+                    Register this device to receive
 
-                    it for push notifications.
+                    farm notifications.
 
                 </p>
 
@@ -781,87 +798,124 @@ function renderRegisteredDevices() {
 
     }
 
-    const currentDeviceId = getCurrentDeviceId();
+    const currentId = getCurrentDeviceId();
 
-    container.innerHTML = registeredDevices.map(device => {
+    container.innerHTML = registeredDevices.map(
 
-        const current = device.id === currentDeviceId;
+        device => {
 
-        return `
+            const current =
 
-            <article class="notification-device-card">
+                device.id === currentId;
 
-                <div>
+            return `
 
-                    <h3>
+                <article
 
-                        📱 ${escapeHTML(device.deviceName)}
+                    class="notification-device-card">
 
-                    </h3>
+                    <div>
 
-                    <p>
+                        <h3>
 
-                        Browser:
+                            📱 ${
 
-                        ${escapeHTML(device.browser)}
+                                device.platform === "android"
 
-                    </p>
+                                ? "Android Device"
 
-                    <p>
+                                : "Web Browser"
 
-                        Platform:
+                            }
 
-                        ${escapeHTML(device.platform)}
+                        </h3>
 
-                    </p>
+                        <p>
 
-                    <p>
+                            Status:
 
-                        Status:
+                            ${
 
-                        ${device.enabled ? "Enabled" : "Disabled"}
+                                device.enabled
 
-                    </p>
+                                    ? "Enabled"
 
-                    <p>
+                                    : "Disabled"
 
-                        Updated:
-
-                        ${escapeHTML(formatDate(device.updatedAt))}
-
-                    </p>
-
-                    ${current ? `
-
-                        <p style="color:#15803d;">
-
-                            ✓ Current Device
+                            }
 
                         </p>
 
-                    ` : ""}
+                        <p>
 
-                </div>
+                            Last Updated:
 
-                <button
+                            ${escapeHTML(
 
-                    type="button"
+                                formatDate(
 
-                    class="notification-danger-btn"
+                                    device.updatedAt
 
-                    data-remove-device="${escapeHTML(device.id)}"
+                                )
 
-                    ${processing ? "disabled" : ""}>
+                            )}
 
-                    Remove Device
+                        </p>
 
-                </button>
+                        ${current ? `
 
-            </article>
+                            <p style="color:#15803d;">
 
-        `;
+                                ✓ Current Device
 
-    }).join("");
+                            </p>
+
+                        ` : ""}
+
+                    </div>
+
+                    <button
+
+                        type="button"
+
+                        class="notification-danger-btn"
+
+                        data-remove-device="${
+
+                            escapeHTML(device.id)
+
+                        }"
+
+                        ${processing ? "disabled" : ""}>
+
+                        Remove Device
+
+                    </button>
+
+                </article>
+
+            `;
+
+        }
+
+    ).join("");
+
+}
+
+
+// ========================================
+// STOP DEVICE LISTENER
+// ========================================
+
+function stopDeviceListener() {
+
+    if (unsubscribeDevices) {
+
+        unsubscribeDevices();
+
+        unsubscribeDevices = null;
+
+    }
 
 }
 
@@ -872,7 +926,7 @@ function renderRegisteredDevices() {
 
 function loadRegisteredDevices() {
 
-    requireAdmin();
+    if (!isAdmin()) return;
 
     stopDeviceListener();
 
@@ -896,74 +950,63 @@ function loadRegisteredDevices() {
 
             ) return;
 
-            // Do not retain tokens in the display array.
+            registeredDevices = snapshot.docs
 
-            registeredDevices = snapshot.docs.map(item => {
+                .map(item => {
 
-                const data = item.data();
+                    const data = item.data();
 
-                return {
+                    return {
 
-                    id: item.id,
+                        id: item.id,
 
-                    deviceName: data.deviceName,
+                        uid: data.uid,
 
-                    browser: data.browser,
+                        platform: data.platform,
 
-                    platform: data.platform,
+                        enabled: data.enabled,
 
-                    enabled: data.enabled,
+                        updatedAt: data.updatedAt
 
-                    updatedAt: data.updatedAt
+                    };
 
-                };
+                })
 
-            });
+                .filter(
+
+                    device => device.uid === ADMIN_UID
+
+                );
 
             renderRegisteredDevices();
 
         },
 
-        () => {
+        error => {
 
-            if (
+            console.error(
 
-                isAdmin()
+                "Device listener failed:",
 
-                && currentSession === sessionVersion
+                error.code
 
-            ) {
+            );
 
-                showDeviceMessage(
+            if (!isAdmin()) return;
 
-                    "Unable to load registered devices. Check Firestore rules.",
+            showDeviceMessage(
 
-                    "error"
+                "Unable to load registered devices: "
 
-                );
+                    + (error.code || error.message),
 
-            }
+                "error"
+
+            );
 
         }
 
     );
-
-}
-
-
-// ========================================
-// STOP DEVICE LISTENER
-// ========================================
-
-function stopDeviceListener() {
-
-    if (unsubscribeDevices) {
-
-        unsubscribeDevices();
-
-        unsubscribeDevices = null;
-
-    }
 
 }
 
@@ -976,15 +1019,25 @@ async function removeDevice(id) {
 
     requireAdmin();
 
-    if (!/^[a-f0-9]{32}$/.test(id)) {
+    if (
+
+        typeof id !== "string"
+
+        || !id
+
+        || id.includes("/")
+
+        || id.length > 150
+
+    ) {
 
         throw new Error("Invalid device ID.");
 
     }
 
-    const current = id === getCurrentDeviceId();
+    const current =
 
-    // Remove authorization from Firestore first.
+        id === getCurrentDeviceId();
 
     await deleteDoc(
 
@@ -1000,13 +1053,25 @@ async function removeDevice(id) {
 
                 await initializeMessaging();
 
-            await deleteToken(instance);
+            const sdk = await loadMessagingSDK();
 
-        } catch {
+            await sdk.deleteToken(instance);
+
+        } catch (error) {
+
+            console.warn(
+
+                "Local token cleanup failed:",
+
+                error.message
+
+            );
 
             showDeviceMessage(
 
-                "Device authorization removed, but local token cleanup failed.",
+                "Server registration removed. "
+
+                + "Local token cleanup failed.",
 
                 "warning"
 
@@ -1028,10 +1093,11 @@ async function removeDevice(id) {
 
 
 // ========================================
-// DEVICE REMOVAL BUTTON
+// DEVICE REMOVAL EVENT
+// SAFE HTML ELEMENT CHECK
 // ========================================
 
-$("registeredDevicesList").addEventListener(
+$("registeredDevicesList")?.addEventListener(
 
     "click",
 
@@ -1049,7 +1115,7 @@ $("registeredDevicesList").addEventListener(
 
         if (!confirm(
 
-            "Remove this device from farm notifications?"
+            "Remove this notification device?"
 
         )) return;
 
@@ -1069,7 +1135,7 @@ $("registeredDevicesList").addEventListener(
 
             showDeviceMessage(
 
-                error.message,
+                error.code || error.message,
 
                 "error"
 
@@ -1092,7 +1158,7 @@ $("registeredDevicesList").addEventListener(
 // REGISTER DEVICE BUTTON
 // ========================================
 
-$("registerCurrentDeviceBtn").addEventListener(
+$("registerCurrentDeviceBtn")?.addEventListener(
 
     "click",
 
@@ -1102,26 +1168,20 @@ $("registerCurrentDeviceBtn").addEventListener(
 
 
 // ========================================
-// REFRESH DEVICES BUTTON
+// REFRESH DEVICE BUTTON
 // ========================================
 
-$("refreshDevicesBtn").addEventListener(
+$("refreshDevicesBtn")?.addEventListener(
 
     "click",
 
-    () => {
-
-        if (!isAdmin()) return;
-
-        loadRegisteredDevices();
-
-    }
+    loadRegisteredDevices
 
 );
 
 
 // ========================================
-// LOGOUT DEVICE CLEANUP
+// SECURE LOGOUT DEVICE CLEANUP
 // ========================================
 
 export async function unregisterDeviceBeforeLogout() {
@@ -1132,7 +1192,7 @@ export async function unregisterDeviceBeforeLogout() {
 
         throw new Error(
 
-            "Please wait for device registration to finish."
+            "Device operation is still running."
 
         );
 
@@ -1141,8 +1201,6 @@ export async function unregisterDeviceBeforeLogout() {
     const id = getCurrentDeviceId();
 
     if (!id) return;
-
-    // Firestore deletion must happen before sign-out.
 
     await deleteDoc(
 
@@ -1158,15 +1216,19 @@ export async function unregisterDeviceBeforeLogout() {
 
                 await initializeMessaging();
 
-            await deleteToken(instance);
+            const sdk = await loadMessagingSDK();
+
+            await sdk.deleteToken(instance);
 
         }
 
-    } catch {
+    } catch (error) {
 
         console.warn(
 
-            "Local FCM token cleanup failed."
+            "Local notification cleanup failed:",
+
+            error.message
 
         );
 
@@ -1176,7 +1238,8 @@ export async function unregisterDeviceBeforeLogout() {
 
 
 // ========================================
-// ADMIN AUTHENTICATION STATE
+// AUTHENTICATION STATE
+// SAFE INITIALIZATION
 // ========================================
 
 onAuthStateChanged(auth, async user => {
@@ -1189,13 +1252,33 @@ onAuthStateChanged(auth, async user => {
 
     registeredDevices = [];
 
-    $("registeredDeviceCount").textContent = "0";
+    messagingSupported = false;
 
-    $("registeredDevicesList").replaceChildren();
+    setText(
 
-    $("registerCurrentDeviceBtn").disabled = true;
+        "registeredDeviceCount",
 
-    $("refreshDevicesBtn").disabled = true;
+        "0"
+
+    );
+
+    $("registeredDevicesList")?.replaceChildren();
+
+    setDisabled(
+
+        "registerCurrentDeviceBtn",
+
+        true
+
+    );
+
+    setDisabled(
+
+        "refreshDevicesBtn",
+
+        true
+
+    );
 
     if (
 
@@ -1209,13 +1292,14 @@ onAuthStateChanged(auth, async user => {
 
     }
 
-    if (!DEVICE_COLLECTION) {
+    // Notification UI is optional.
+    // Missing elements must not block admin login.
 
-        showDeviceMessage(
+    if (!$("registeredDevicesList")) {
 
-            "Device collection configuration is missing.",
+        console.warn(
 
-            "error"
+            "Notification device interface unavailable."
 
         );
 
@@ -1223,31 +1307,63 @@ onAuthStateChanged(auth, async user => {
 
     }
 
-    $("refreshDevicesBtn").disabled = false;
+    try {
 
-    loadRegisteredDevices();
+        setDisabled(
 
-    const supported = await checkMessagingSupport();
+            "refreshDevicesBtn",
 
-    if (
+            false
 
-        currentSession !== sessionVersion
+        );
 
-        || !isAdmin()
+        loadRegisteredDevices();
 
-    ) return;
+        const supported =
 
-    $("registerCurrentDeviceBtn").disabled =
+            await checkMessagingSupport();
 
-        !supported || processing;
+        if (
 
-    if (!supported) {
+            currentSession !== sessionVersion
 
-        showDeviceMessage(
+            || !isAdmin()
 
-            "Push notifications are unavailable in this browser. Live dashboard alerts remain available.",
+        ) return;
 
-            "warning"
+        messagingSupported = supported;
+
+        setDisabled(
+
+            "registerCurrentDeviceBtn",
+
+            !supported || processing
+
+        );
+
+        if (!supported) {
+
+            showDeviceMessage(
+
+                "Background push notifications are "
+
+                + "unavailable in this browser. "
+
+                + "Live dashboard alerts remain available.",
+
+                "warning"
+
+            );
+
+        }
+
+    } catch (error) {
+
+        console.warn(
+
+            "Optional notification initialization failed:",
+
+            error.message
 
         );
 
@@ -1258,6 +1374,5 @@ onAuthStateChanged(auth, async user => {
 
 // ========================================
 // END OF ADMIN-DEVICES.JS
-// VERSION 1.0.0
-// PHASE 10 - STEP 6
+// VERSION 1.1.0
 // ========================================
