@@ -24,23 +24,45 @@
     <link rel="stylesheet"
           href="./style.css?v=2.1.0">
 
+    <!-- NOTIFICATION STYLESHEET -->
 
-<!-- ========================================
-     PHASE 10 NOTIFICATION STYLESHEET
-========================================= -->
-
-<link rel="stylesheet"
-      href="./admin-notifications.css?v=1.0.0">
-    
-
-
-    <!-- PHASE 9 CUSTOMER TRACKING STYLES -->
+    <link rel="stylesheet"
+          href="./admin-notifications.css?v=1.0.0">
 
     <style>
+
+        /* ========================================
+           ADMIN PAGE VISIBILITY
+        ======================================== */
 
         [hidden] {
             display: none !important;
         }
+
+        .main-container > .page[hidden] {
+            display: none !important;
+        }
+
+        .main-container > .page:not([hidden]) {
+            display: block !important;
+        }
+
+        .navigation button {
+            cursor: pointer;
+            pointer-events: auto;
+            touch-action: manipulation;
+        }
+
+        .navigation button.active {
+            background: #14532d;
+            color: #ffffff;
+        }
+
+        .notification-toast-container:empty {
+            pointer-events: none;
+        }
+
+        /* CUSTOMER TRACKING STYLES */
 
         .tracking-enabled-badge,
         .tracking-legacy-badge {
@@ -135,6 +157,21 @@
 
         }
 
+        /* JAVASCRIPT DIAGNOSTIC */
+
+        #systemDiagnostic {
+
+            padding: 12px;
+            margin: 10px;
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            font-size: 13px;
+            overflow-wrap: anywhere;
+
+        }
+
         @media (max-width: 480px) {
 
             .tracking-info-panel {
@@ -156,14 +193,16 @@
 
 </head>
 
-
 <body>
 
 <!-- ========================================
-     SIROHI GOAT FARM ADMIN PANEL
-     VERSION 2.3.0
-     PHASE 10 - NOTIFICATION CENTER
+     SYSTEM DIAGNOSTICS
 ========================================= -->
+
+<div id="systemDiagnostic"
+     role="alert"
+     hidden>
+</div>
 
 
 <!-- ========================================
@@ -186,7 +225,9 @@
         <form id="loginForm">
 
             <label for="email">
+
                 Email Address
+
             </label>
 
             <input type="email"
@@ -196,7 +237,9 @@
                    required>
 
             <label for="password">
+
                 Password
+
             </label>
 
             <input type="password"
@@ -260,14 +303,13 @@
     </header>
 
 
-    <!-- ========================================
-         NAVIGATION
-    ========================================= -->
+    <!-- ADMIN NAVIGATION -->
 
     <nav class="navigation"
          aria-label="Admin navigation">
 
         <button type="button"
+                class="active"
                 data-page="dashboardPage">
 
             📊 Dashboard
@@ -302,16 +344,9 @@
 
             <span id="pendingRequestBadge"
                   class="notification-badge"
-                  hidden>
-
-                0
-
-            </span>
+                  hidden>0</span>
 
         </button>
-
-
-        <!-- PHASE 10 NOTIFICATION NAVIGATION -->
 
         <button type="button"
                 data-page="notificationsPage"
@@ -321,11 +356,7 @@
 
             <span id="notificationBadge"
                   class="notification-badge"
-                  hidden>
-
-                0
-
-            </span>
+                  hidden>0</span>
 
         </button>
 
@@ -349,13 +380,12 @@
             <h1>Dashboard Overview</h1>
 
             <p>
+
                 Welcome to your farm management system.
+
             </p>
 
             <div class="stats-grid">
-
-
-                <!-- GOAT INVENTORY STATISTICS -->
 
                 <div class="stat-card total">
 
@@ -405,9 +435,6 @@
 
                 </div>
 
-
-                <!-- ONLINE REQUEST STATISTICS -->
-
                 <div class="stat-card pending-requests">
 
                     <span>🔔 Pending Requests</span>
@@ -443,20 +470,19 @@
             </div>
 
 
-            <!-- PHASE 9 CUSTOMER TRACKING PANEL -->
-
             <div class="tracking-info-panel">
 
                 <h3>
+
                     🔐 Customer Booking Tracking
+
                 </h3>
 
                 <p>
 
-                    Customers can use their booking request ID
-                    and private tracking code to check their
-                    booking information once the tracking
-                    system is fully configured.
+                    Customers can use their booking
+                    request ID and private tracking code
+                    to check their booking information.
 
                 </p>
 
@@ -479,19 +505,18 @@
             </div>
 
 
-            <!-- PHASE 10 NOTIFICATION INFORMATION -->
-
             <div class="tracking-info-panel">
 
                 <h3>
+
                     🔔 Farm Notification Center
+
                 </h3>
 
                 <p>
 
-                    Manage new booking alerts,
-                    notification sounds, browser
-                    permissions and notification history.
+                    Manage booking alerts and
+                    registered notification devices.
 
                 </p>
 
@@ -505,9 +530,9 @@
 
                 <p class="tracking-security-note">
 
-                    Live alerts require an active admin
-                    session. Background push notifications
-                    require additional configuration.
+                    Live notification alerts are
+                    temporarily disabled during
+                    navigation testing.
 
                 </p>
 
@@ -538,17 +563,11 @@
 
                     <option value="">All Status</option>
 
-                    <option value="Available">
-                        Available
-                    </option>
+                    <option value="Available">Available</option>
 
-                    <option value="Booked">
-                        Booked
-                    </option>
+                    <option value="Booked">Booked</option>
 
-                    <option value="Sold">
-                        Sold
-                    </option>
+                    <option value="Sold">Sold</option>
 
                 </select>
 
@@ -584,7 +603,9 @@
                  hidden>
 
             <h1 id="formTitle">
+
                 Add New Goat
+
             </h1>
 
             <form id="goatForm"
@@ -597,9 +618,7 @@
 
                     <div>
 
-                        <label for="name">
-                            Goat Name
-                        </label>
+                        <label for="name">Goat Name</label>
 
                         <input type="text"
                                id="name"
@@ -610,23 +629,15 @@
 
                     <div>
 
-                        <label for="breed">
-                            Breed
-                        </label>
+                        <label for="breed">Breed</label>
 
                         <select id="breed" required>
 
-                            <option value="Sirohi">
-                                Sirohi
-                            </option>
+                            <option value="Sirohi">Sirohi</option>
 
-                            <option value="Sojat">
-                                Sojat
-                            </option>
+                            <option value="Sojat">Sojat</option>
 
-                            <option value="Other">
-                                Other
-                            </option>
+                            <option value="Other">Other</option>
 
                         </select>
 
@@ -634,19 +645,13 @@
 
                     <div>
 
-                        <label for="gender">
-                            Gender
-                        </label>
+                        <label for="gender">Gender</label>
 
                         <select id="gender" required>
 
-                            <option value="Male">
-                                Male
-                            </option>
+                            <option value="Male">Male</option>
 
-                            <option value="Female">
-                                Female
-                            </option>
+                            <option value="Female">Female</option>
 
                         </select>
 
@@ -654,9 +659,7 @@
 
                     <div>
 
-                        <label for="age">
-                            Age (Months)
-                        </label>
+                        <label for="age">Age (Months)</label>
 
                         <input type="number"
                                id="age"
@@ -668,9 +671,7 @@
 
                     <div>
 
-                        <label for="weight">
-                            Weight (KG)
-                        </label>
+                        <label for="weight">Weight (KG)</label>
 
                         <input type="number"
                                id="weight"
@@ -682,37 +683,27 @@
 
                     <div>
 
-                        <label for="price">
-                            Price (₹)
-                        </label>
+                        <label for="price">Price (₹)</label>
 
                         <input type="number"
                                id="price"
                                min="0"
-                               step="1"
+                               step="0.01"
                                required>
 
                     </div>
 
                     <div>
 
-                        <label for="status">
-                            Availability
-                        </label>
+                        <label for="status">Availability</label>
 
                         <select id="status" required>
 
-                            <option value="Available">
-                                Available
-                            </option>
+                            <option value="Available">Available</option>
 
-                            <option value="Booked">
-                                Booked
-                            </option>
+                            <option value="Booked">Booked</option>
 
-                            <option value="Sold">
-                                Sold
-                            </option>
+                            <option value="Sold">Sold</option>
 
                         </select>
 
@@ -720,9 +711,7 @@
 
                     <div>
 
-                        <label for="imageUrl">
-                            Goat Image URL
-                        </label>
+                        <label for="imageUrl">Goat Image URL</label>
 
                         <input type="url"
                                id="imageUrl"
@@ -734,9 +723,7 @@
 
                 <div>
 
-                    <label for="description">
-                        Description
-                    </label>
+                    <label for="description">Description</label>
 
                     <textarea id="description"
                               rows="5"
@@ -795,22 +782,15 @@
 
             <h1>Booking Management</h1>
 
-
-            <!-- CUSTOMER TRACKING INFORMATION -->
-
             <div class="tracking-info-panel">
 
                 <h3>📦 Booking Status & Tracking</h3>
 
                 <p>
 
-                    Manage customer bookings, advance
-                    payments, outstanding balances,
+                    Manage customer bookings,
+                    advance payments, outstanding balances,
                     confirmation and completion.
-
-                    Customer tracking synchronization
-                    requires the updated payment
-                    management module.
 
                 </p>
 
@@ -825,9 +805,6 @@
 
             </div>
 
-
-            <!-- CREATE MANUAL BOOKING -->
-
             <form id="bookingForm"
                   class="goat-form">
 
@@ -835,9 +812,7 @@
 
                     <div>
 
-                        <label for="customerName">
-                            Customer Name
-                        </label>
+                        <label for="customerName">Customer Name</label>
 
                         <input type="text"
                                id="customerName"
@@ -847,9 +822,7 @@
 
                     <div>
 
-                        <label for="customerPhone">
-                            Mobile Number
-                        </label>
+                        <label for="customerPhone">Mobile Number</label>
 
                         <input type="tel"
                                id="customerPhone"
@@ -859,26 +832,21 @@
 
                     <div>
 
-                        <label for="customerLocation">
-                            Customer Location
-                        </label>
+                        <label for="customerLocation">Customer Location</label>
 
                         <input type="text"
-                               id="customerLocation">
+                               id="customerLocation"
+                               required>
 
                     </div>
 
                     <div>
 
-                        <label for="bookingGoat">
-                            Select Goat
-                        </label>
+                        <label for="bookingGoat">Select Goat</label>
 
                         <select id="bookingGoat" required>
 
-                            <option value="">
-                                Select Goat
-                            </option>
+                            <option value="">Select Goat</option>
 
                         </select>
 
@@ -886,13 +854,12 @@
 
                     <div>
 
-                        <label for="bookingAmount">
-                            Advance Amount (₹)
-                        </label>
+                        <label for="bookingAmount">Advance Amount (₹)</label>
 
                         <input type="number"
                                id="bookingAmount"
                                min="0"
+                               step="0.01"
                                value="0"
                                required>
 
@@ -900,27 +867,13 @@
 
                     <div>
 
-                        <label for="bookingStatus">
-                            Booking Status
-                        </label>
+                        <label for="bookingStatus">Booking Status</label>
 
                         <select id="bookingStatus">
 
-                            <option value="Pending">
-                                Pending
-                            </option>
+                            <option value="Pending">Pending</option>
 
-                            <option value="Confirmed">
-                                Confirmed
-                            </option>
-
-                            <option value="Completed">
-                                Completed
-                            </option>
-
-                            <option value="Cancelled">
-                                Cancelled
-                            </option>
+                            <option value="Confirmed">Confirmed</option>
 
                         </select>
 
@@ -935,9 +888,6 @@
                 </button>
 
             </form>
-
-
-            <!-- DYNAMIC BOOKING RECORDS -->
 
             <div id="bookingList"></div>
 
@@ -976,9 +926,6 @@
 
             </div>
 
-
-            <!-- REQUEST STATISTICS -->
-
             <div class="request-summary-grid">
 
                 <div class="request-summary-card">
@@ -1016,16 +963,14 @@
             </div>
 
 
-            <!-- CUSTOMER TRACKING LEGEND -->
-
             <div class="tracking-info-panel">
 
                 <h3>🔐 Customer Tracking Information</h3>
 
                 <p>
 
-                    Requests with a tracking ID are marked
-                    with the Tracking Enabled badge.
+                    Requests with a tracking ID are
+                    marked with the Tracking Enabled badge.
 
                 </p>
 
@@ -1043,8 +988,8 @@
 
                 <p>
 
-                    Legacy requests do not currently have
-                    private customer tracking credentials.
+                    Legacy requests do not currently
+                    have private customer tracking credentials.
 
                 </p>
 
@@ -1067,15 +1012,11 @@
             </div>
 
 
-            <!-- SEARCH AND FILTER -->
-
             <div class="request-filter-container">
 
                 <div>
 
-                    <label for="requestSearch">
-                        Search Requests
-                    </label>
+                    <label for="requestSearch">Search Requests</label>
 
                     <input type="search"
                            id="requestSearch"
@@ -1085,27 +1026,17 @@
 
                 <div>
 
-                    <label for="requestStatusFilter">
-                        Request Status
-                    </label>
+                    <label for="requestStatusFilter">Request Status</label>
 
                     <select id="requestStatusFilter">
 
-                        <option value="">
-                            All Requests
-                        </option>
+                        <option value="">All Requests</option>
 
-                        <option value="Pending Approval">
-                            Pending Approval
-                        </option>
+                        <option value="Pending Approval">Pending Approval</option>
 
-                        <option value="Approved">
-                            Approved
-                        </option>
+                        <option value="Approved">Approved</option>
 
-                        <option value="Rejected">
-                            Rejected
-                        </option>
+                        <option value="Rejected">Rejected</option>
 
                     </select>
 
@@ -1113,27 +1044,17 @@
 
                 <div>
 
-                    <label for="requestSort">
-                        Sort By
-                    </label>
+                    <label for="requestSort">Sort By</label>
 
                     <select id="requestSort">
 
-                        <option value="latest">
-                            Latest First
-                        </option>
+                        <option value="latest">Latest First</option>
 
-                        <option value="oldest">
-                            Oldest First
-                        </option>
+                        <option value="oldest">Oldest First</option>
 
-                        <option value="price-high">
-                            Highest Price
-                        </option>
+                        <option value="price-high">Highest Price</option>
 
-                        <option value="price-low">
-                            Lowest Price
-                        </option>
+                        <option value="price-low">Lowest Price</option>
 
                     </select>
 
@@ -1148,8 +1069,6 @@
 
             </div>
 
-
-            <!-- CONNECTION STATUS -->
 
             <div class="request-toolbar">
 
@@ -1170,15 +1089,10 @@
 
             </div>
 
-
-            <!-- REQUEST MESSAGE -->
-
             <p id="requestMessage"
                role="status"
                aria-live="polite"></p>
 
-
-            <!-- LOADING STATE -->
 
             <div id="requestLoading"
                  class="request-state"
@@ -1186,55 +1100,36 @@
 
                 <h3>Loading Requests...</h3>
 
-                <p>Please wait.</p>
-
             </div>
-
-
-            <!-- EMPTY STATE -->
 
             <div id="requestEmpty"
                  class="request-state"
                  hidden>
 
-                <div class="request-state-icon">
-
-                    📭
-
-                </div>
+                <div class="request-state-icon">📭</div>
 
                 <h2>No Booking Requests Found</h2>
 
                 <p>
 
-                    No booking requests match the current
-                    search or filter. New requests will
-                    appear here automatically.
+                    New requests will appear here automatically.
 
                 </p>
 
             </div>
-
-
-            <!-- ERROR STATE -->
 
             <div id="requestError"
                  class="request-state"
                  role="alert"
                  hidden>
 
-                <div class="request-state-icon">
-
-                    ⚠️
-
-                </div>
+                <div class="request-state-icon">⚠️</div>
 
                 <h2>Unable to Load Requests</h2>
 
                 <p id="requestErrorMessage">
 
-                    Please check your connection
-                    and Firebase permissions.
+                    Check your connection and Firebase permissions.
 
                 </p>
 
@@ -1247,9 +1142,6 @@
 
             </div>
 
-
-            <!-- DYNAMIC BOOKING REQUEST CARDS -->
-
             <div id="requestList"
                  class="request-list"
                  hidden></div>
@@ -1258,15 +1150,12 @@
 
 
         <!-- ========================================
-             PHASE 10 - NOTIFICATION CENTER
+             NOTIFICATION CENTER
         ========================================= -->
 
         <section id="notificationsPage"
                  class="page"
                  hidden>
-
-
-            <!-- NOTIFICATION PAGE HEADER -->
 
             <div class="notification-header">
 
@@ -1276,8 +1165,7 @@
 
                     <p>
 
-                        Manage farm alerts, booking notifications
-                        and notification preferences.
+                        Manage farm alerts and notification preferences.
 
                     </p>
 
@@ -1287,14 +1175,11 @@
                       class="notification-status"
                       role="status">
 
-                    Not Connected
+                    Diagnostic Mode
 
                 </span>
 
             </div>
-
-
-            <!-- NOTIFICATION STATISTICS -->
 
             <div class="notification-stats">
 
@@ -1302,11 +1187,7 @@
 
                     <span>🔔 Total Alerts</span>
 
-                    <strong id="totalNotifications">
-
-                        0
-
-                    </strong>
+                    <strong id="totalNotifications">0</strong>
 
                 </div>
 
@@ -1314,11 +1195,7 @@
 
                     <span>📩 Unread Alerts</span>
 
-                    <strong id="unreadNotifications">
-
-                        0
-
-                    </strong>
+                    <strong id="unreadNotifications">0</strong>
 
                 </div>
 
@@ -1326,11 +1203,7 @@
 
                     <span>📋 Pending Requests</span>
 
-                    <strong id="notificationPendingRequests">
-
-                        0
-
-                    </strong>
+                    <strong id="notificationPendingRequests">0</strong>
 
                 </div>
 
@@ -1338,11 +1211,7 @@
 
                     <span>📱 Registered Devices</span>
 
-                    <strong id="registeredDeviceCount">
-
-                        0
-
-                    </strong>
+                    <strong id="registeredDeviceCount">0</strong>
 
                 </div>
 
@@ -1357,13 +1226,10 @@
 
                 <p>
 
-                    Configure how you receive
-                    new booking alerts.
+                    Live alert settings are temporarily
+                    disabled during navigation testing.
 
                 </p>
-
-
-                <!-- LIVE BOOKING ALERTS -->
 
                 <div class="notification-setting-row">
 
@@ -1371,12 +1237,7 @@
 
                         <h3>Live Booking Alerts</h3>
 
-                        <p>
-
-                            Receive alerts when a new customer
-                            submits a booking request.
-
-                        </p>
+                        <p>Receive new customer booking alerts.</p>
 
                     </div>
 
@@ -1385,16 +1246,14 @@
                         <input type="checkbox"
                                id="enableLiveAlerts"
                                aria-label="Enable live booking alerts"
-                               checked>
+                               checked
+                               disabled>
 
                         <span class="notification-slider"></span>
 
                     </label>
 
                 </div>
-
-
-                <!-- NOTIFICATION SOUND -->
 
                 <div class="notification-setting-row">
 
@@ -1402,12 +1261,7 @@
 
                         <h3>🔊 Notification Sound</h3>
 
-                        <p>
-
-                            Play a sound when a new booking
-                            request arrives.
-
-                        </p>
+                        <p>Play sound when a booking arrives.</p>
 
                     </div>
 
@@ -1415,7 +1269,8 @@
 
                         <input type="checkbox"
                                id="enableNotificationSound"
-                               aria-label="Enable notification sound">
+                               aria-label="Enable notification sound"
+                               disabled>
 
                         <span class="notification-slider"></span>
 
@@ -1423,21 +1278,13 @@
 
                 </div>
 
-
-                <!-- BROWSER NOTIFICATIONS -->
-
                 <div class="notification-setting-row">
 
                     <div>
 
                         <h3>Browser Notifications</h3>
 
-                        <p>
-
-                            Display system notifications
-                            on supported devices.
-
-                        </p>
+                        <p>Display system notifications.</p>
 
                         <span id="browserPermissionStatus"
                               class="notification-status">
@@ -1450,16 +1297,14 @@
 
                     <button type="button"
                             id="enableBrowserNotifications"
-                            class="notification-primary-btn">
+                            class="notification-primary-btn"
+                            disabled>
 
                         Enable
 
                     </button>
 
                 </div>
-
-
-                <!-- BACKGROUND PUSH NOTIFICATIONS -->
 
                 <div class="notification-setting-row">
 
@@ -1469,8 +1314,7 @@
 
                         <p>
 
-                            Receive alerts even when the
-                            admin dashboard is closed.
+                            Receive alerts when the admin panel is closed.
 
                         </p>
 
@@ -1478,20 +1322,18 @@
 
                     <span class="notification-coming-soon">
 
-                        Backend Required
+                        Testing Pending
 
                     </span>
 
                 </div>
 
-
-                <!-- SETTINGS ACTION BUTTONS -->
-
                 <div class="notification-actions">
 
                     <button type="button"
                             id="saveNotificationSettings"
-                            class="notification-primary-btn">
+                            class="notification-primary-btn"
+                            disabled>
 
                         💾 Save Settings
 
@@ -1499,7 +1341,8 @@
 
                     <button type="button"
                             id="testNotificationBtn"
-                            class="notification-secondary-btn">
+                            class="notification-secondary-btn"
+                            disabled>
 
                         🔔 Test Notification
 
@@ -1507,7 +1350,8 @@
 
                     <button type="button"
                             id="disableNotificationsBtn"
-                            class="notification-danger-btn">
+                            class="notification-danger-btn"
+                            disabled>
 
                         Disable Alerts
 
@@ -1523,9 +1367,7 @@
             </div>
 
 
-            <!-- ========================================
-                 NOTIFICATION HISTORY
-            ========================================= -->
+            <!-- NOTIFICATION HISTORY -->
 
             <div class="notification-panel">
 
@@ -1535,11 +1377,7 @@
 
                         <h2>📋 Recent Notifications</h2>
 
-                        <p>
-
-                            View your recent farm booking alerts.
-
-                        </p>
+                        <p>Recent farm booking alerts.</p>
 
                     </div>
 
@@ -1547,7 +1385,8 @@
 
                         <button type="button"
                                 id="markAllNotificationsRead"
-                                class="notification-secondary-btn">
+                                class="notification-secondary-btn"
+                                disabled>
 
                             ✓ Mark All Read
 
@@ -1555,7 +1394,8 @@
 
                         <button type="button"
                                 id="clearNotificationsBtn"
-                                class="notification-danger-btn">
+                                class="notification-danger-btn"
+                                disabled>
 
                             Clear History
 
@@ -1565,9 +1405,6 @@
 
                 </div>
 
-
-                <!-- NOTIFICATION FILTER -->
-
                 <div class="notification-filter">
 
                     <label for="notificationFilter">
@@ -1576,32 +1413,17 @@
 
                     </label>
 
-                    <select id="notificationFilter">
+                    <select id="notificationFilter" disabled>
 
-                        <option value="all">
+                        <option value="all">All Notifications</option>
 
-                            All Notifications
+                        <option value="unread">Unread Only</option>
 
-                        </option>
-
-                        <option value="unread">
-
-                            Unread Only
-
-                        </option>
-
-                        <option value="read">
-
-                            Read Notifications
-
-                        </option>
+                        <option value="read">Read Notifications</option>
 
                     </select>
 
                 </div>
-
-
-                <!-- LOADING STATE -->
 
                 <div id="notificationLoading"
                      class="notification-empty"
@@ -1612,30 +1434,21 @@
 
                 </div>
 
-
-                <!-- EMPTY STATE -->
-
                 <div id="notificationEmpty"
                      class="notification-empty">
 
-                    <div class="notification-empty-icon">
+                    <div class="notification-empty-icon">🔔</div>
 
-                        🔔
-
-                    </div>
-
-                    <h3>No Notifications</h3>
+                    <h3>Notification Testing Mode</h3>
 
                     <p>
 
-                        New booking alerts will appear here.
+                        Notification history will be restored
+                        after navigation testing.
 
                     </p>
 
                 </div>
-
-
-                <!-- DYNAMIC NOTIFICATION LIST -->
 
                 <div id="notificationList"
                      class="notification-list"
@@ -1644,9 +1457,7 @@
             </div>
 
 
-            <!-- ========================================
-                 REGISTERED DEVICES
-            ========================================= -->
+            <!-- REGISTERED DEVICES -->
 
             <div class="notification-panel">
 
@@ -1668,8 +1479,7 @@
 
                         <p>
 
-                            Device registration will be available
-                            after FCM integration.
+                            Register this device to receive notifications.
 
                         </p>
 
@@ -1702,9 +1512,7 @@
             </div>
 
 
-            <!-- ========================================
-                 FIREBASE NOTIFICATION INFORMATION
-            ========================================= -->
+            <!-- FIREBASE INFORMATION -->
 
             <div class="notification-panel">
 
@@ -1750,7 +1558,7 @@
 
                         <span id="notificationMode">
 
-                            Live Dashboard Alerts — Setup Pending
+                            Diagnostic Mode
 
                         </span>
 
@@ -1773,21 +1581,17 @@
             </div>
 
 
-            <!-- NOTIFICATION SECURITY -->
-
             <div class="notification-security-note">
 
                 <h3>🔒 Notification Security</h3>
 
                 <p>
 
-                    Farm notifications are intended for
-                    authorized administrators only.
+                    Farm notifications are intended
+                    for authorized administrators only.
 
-                    Customer mobile numbers, addresses,
-                    private tracking codes and payment
-                    histories must not appear in public
-                    notifications.
+                    Never include private customer
+                    information in public notifications.
 
                 </p>
 
@@ -1795,14 +1599,10 @@
 
         </section>
 
-        <!-- END NOTIFICATION CENTER -->
-
     </main>
 
 
-    <!-- ========================================
-         FOOTER
-    ========================================= -->
+    <!-- FOOTER -->
 
     <footer class="footer">
 
@@ -1834,16 +1634,11 @@
 
         <p class="admin-version">
 
-            Admin Panel Version 2.3.0
+            Admin Panel Version 2.3.1
 
         </p>
 
     </footer>
-
-
-    <!-- ========================================
-         GLOBAL NOTIFICATION TOAST CONTAINER
-    ========================================= -->
 
     <div id="notificationToastContainer"
          class="notification-toast-container"
@@ -1961,39 +1756,138 @@
 
 
 <!-- ========================================
-     FIREBASE & ADMIN JAVASCRIPT
+     SYSTEM ERROR DIAGNOSTICS
 ========================================= -->
 
+<script>
 
-<!-- ADMIN MANAGEMENT -->
+    function reportSystemError(message) {
 
-<script type="module"
-        src="./admin.js?v=2.1.4">
+        const box = document.getElementById(
+            "systemDiagnostic"
+        );
+
+        if (!box) return;
+
+        box.textContent = message;
+
+        box.hidden = false;
+
+    }
+
+    window.addEventListener("error", event => {
+
+        if (event.message) {
+
+            console.error(event.message);
+
+            reportSystemError(
+
+                "Application error. Check the browser console."
+
+            );
+
+        }
+
+    });
+
+    window.addEventListener(
+        "unhandledrejection",
+        event => {
+
+            console.error(event.reason);
+
+            reportSystemError(
+
+                "An application operation failed. Check the browser console."
+
+            );
+
+        }
+    );
+
+</script>
+
+
+<!-- ========================================
+     ADMIN MODULE INITIALIZATION
+========================================= -->
+
+<script type="module">
+
+    try {
+
+        await import("./admin.js?v=2.1.5");
+
+    } catch (error) {
+
+        console.error(error);
+
+        reportSystemError(
+            "Unable to load admin management module."
+        );
+
+    }
+
 </script>
 
 
 <!-- ONLINE BOOKING REQUEST MANAGEMENT -->
 
-<script type="module"
-        src="./booking-requests.js?v=1.2.0">
+<script type="module">
+
+    try {
+
+        await import("./booking-requests.js?v=1.2.0");
+
+    } catch (error) {
+
+        console.error(error);
+
+        reportSystemError(
+            "Unable to load online booking requests."
+        );
+
+    }
+
 </script>
 
 
-<!-- PHASE 10 NOTIFICATION MANAGEMENT -->
+<!-- ADMIN DEVICE MANAGEMENT -->
+
+<script type="module">
+
+    try {
+
+        await import("./admin-devices.js");
+
+    } catch (error) {
+
+        console.error(error);
+
+        reportSystemError(
+            "Unable to load notification device management."
+        );
+
+    }
+
+</script>
 
 
-Enable after creating admin-notifications.js.
+<!--
+     LIVE NOTIFICATION MODULE
+     TEMPORARILY DISABLED FOR NAVIGATION TEST
 
 <script type="module"
         src="./admin-notifications.js?v=1.2.0">
 </script>
 
+-->
 
 
 <!-- ========================================
      END OF ADMIN.HTML
-     VERSION 2.3.0
-     PHASE 10 - STEP 2
+     VERSION 2.3.1
 ========================================= -->
 
 </body>
