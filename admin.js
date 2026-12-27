@@ -819,26 +819,51 @@ function stopListeners() {
 
 }
 
-
 // ========================================
-// SAFE NAVIGATION
+// ADMIN PANEL NAVIGATION
+// VERSION 2.1.4
 // ========================================
 
 function showPage(pageId) {
 
-    const targetPage = $(pageId)
-        || $("dashboardPage");
+    const targetPage =
+        document.getElementById(pageId);
 
-    if (!targetPage) return;
+    if (!targetPage) {
+
+        console.error(
+            "Navigation page not found:",
+            pageId
+        );
+
+        showMessage(
+
+            "appMessage",
+
+            "Navigation page not found: " + pageId,
+
+            true
+
+        );
+
+        return;
+
+    }
+
+    // Hide all pages except selected page.
 
     document.querySelectorAll(".page")
 
         .forEach(page => {
 
             page.hidden =
-                page.id !== targetPage.id;
+                page.id !== pageId;
 
         });
+
+    targetPage.hidden = false;
+
+    // Update active navigation button.
 
     document.querySelectorAll("[data-page]")
 
@@ -848,13 +873,56 @@ function showPage(pageId) {
 
                 "active",
 
-                button.dataset.page === targetPage.id
+                button.dataset.page === pageId
 
             );
 
         });
 
+    window.scrollTo({
+
+        top: 0,
+
+        behavior: "smooth"
+
+    });
+
 }
+
+
+// ========================================
+// GLOBAL NAVIGATION EVENT LISTENER
+// ========================================
+
+document.addEventListener("click", event => {
+
+    const button = event.target.closest(
+
+        "[data-page]"
+
+    );
+
+    if (!button) return;
+
+    event.preventDefault();
+
+    if (!isAdmin()) return;
+
+    const pageId = button.dataset.page;
+
+    if (!pageId) return;
+
+    showMessage("appMessage", "");
+
+    showPage(pageId);
+
+    if (pageId === "addGoatPage") {
+
+        resetGoatForm();
+
+    }
+
+});
 // ========================================
 // LOAD GOATS
 // ========================================
