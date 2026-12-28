@@ -1,7 +1,8 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN BOOKING REQUEST MANAGEMENT
-// VERSION 1.2.0
+// VERSION 1.3.0
+// PHASE 11 - BUSINESS ANALYTICS SUPPORT
 // FILE: booking-requests.js
 // ========================================
 
@@ -46,6 +47,8 @@ let unsubscribeRequests = null;
 
 let requestsLoaded = false;
 
+let listenerVersion = 0;
+
 const processingRequests = new Set();
 
 
@@ -69,6 +72,20 @@ function requireAdmin() {
 
 }
 
+function requireLiveConnection() {
+
+    if (!requestsLoaded) {
+
+        throw new Error(
+
+            "Wait for live database connection."
+
+        );
+
+    }
+
+}
+
 
 // ========================================
 // HELPER FUNCTIONS
@@ -83,9 +100,13 @@ function escapeHTML(value) {
         char => ({
 
             "&": "&amp;",
+
             "<": "&lt;",
+
             ">": "&gt;",
+
             '"': "&quot;",
+
             "'": "&#39;"
 
         })[char]
@@ -130,21 +151,102 @@ function validMobile(value) {
 
 }
 
-function timestampValue(value) {
+function validDocumentId(value) {
 
-    return value?.toMillis?.() || 0;
+    return typeof value === "string"
+
+        && value.length > 0
+
+        && value.length <= 1500
+
+        && !value.includes("/")
+
+        && value !== "."
+
+        && value !== "..";
 
 }
+
+function timestampValue(value) {
+
+    try {
+
+        return value?.toMillis?.() || 0;
+
+    } catch {
+
+        return 0;
+
+    }
+
+}
+
+
+// ========================================
+// INDIAN DATE FORMAT
+// PHASE 11 - ANALYTICS SUPPORT
+// ========================================
 
 function formatDate(value) {
 
-    return value?.toDate?.().toLocaleString(
+    try {
 
-        "en-IN"
+        if (!value) return "Not Recorded";
 
-    ) || "Pending";
+        let date;
+
+        if (typeof value.toDate === "function") {
+
+            date = value.toDate();
+
+        } else if (value instanceof Date) {
+
+            date = value;
+
+        } else if (
+
+            typeof value === "string"
+
+            && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+
+        ) {
+
+            date = new Date(value);
+
+        } else {
+
+            return "Not Recorded";
+
+        }
+
+        if (!Number.isFinite(date.getTime())) {
+
+            return "Not Recorded";
+
+        }
+
+        return date.toLocaleString("en-IN", {
+
+            timeZone: "Asia/Kolkata",
+
+            dateStyle: "medium",
+
+            timeStyle: "short"
+
+        });
+
+    } catch {
+
+        return "Not Recorded";
+
+    }
 
 }
+
+
+// ========================================
+// CUSTOMER LOCATION
+// ========================================
 
 function customerLocation(request) {
 
@@ -190,6 +292,16 @@ function getTrackingRef(request) {
         throw new Error(
 
             "Invalid customer tracking ID."
+
+        );
+
+    }
+
+    if (!TRACKING_COLLECTION) {
+
+        throw new Error(
+
+            "Customer tracking collection unavailable."
 
         );
 
@@ -310,11 +422,7 @@ function getBookingLockRef(request) {
 
     if (
 
-        typeof request.goatId !== "string"
-
-        || !request.goatId
-
-        || request.goatId.includes("/")
+        !validDocumentId(request.goatId)
 
         || !validMobile(request.customerPhone)
 
@@ -429,6 +537,8 @@ function showMessage(message, error = false) {
 
 export function stopBookingRequests() {
 
+    listenerVersion++;
+
     if (unsubscribeRequests) {
 
         unsubscribeRequests();
@@ -482,6 +592,10 @@ export function loadBookingRequests() {
 
     if (!isAdmin()) return;
 
+    listenerVersion++;
+
+    const currentVersion = listenerVersion;
+
     if (unsubscribeRequests) {
 
         unsubscribeRequests();
@@ -516,11 +630,21 @@ export function loadBookingRequests() {
 
         collection(db, REQUEST_COLLECTION),
 
-        { includeMetadataChanges: true },
+        {
+
+            includeMetadataChanges: true
+
+        },
 
         snapshot => {
 
-            if (!isAdmin()) return;
+            if (
+
+                !isAdmin()
+
+                || currentVersion !== listenerVersion
+
+            ) return;
 
             requests = snapshot.docs.map(item => ({
 
@@ -532,17 +656,31 @@ export function loadBookingRequests() {
 
             requestsLoaded =
 
-                !snapshot.metadata.fromCache;
+                !snapshot.metadata.fromCache
+
+                && !snapshot.metadata.hasPendingWrites;
+
+            let connectionStatus;
+
+            if (requestsLoaded) {
+
+                connectionStatus = "🟢 Live Connected";
+
+            } else if (snapshot.metadata.hasPendingWrites) {
+
+                connectionStatus = "🟠 Synchronizing...";
+
+            } else {
+
+                connectionStatus = "🟠 Cached Data";
+
+            }
 
             setText(
 
                 "requestConnectionStatus",
 
-                requestsLoaded
-
-                    ? "🟢 Live Connected"
-
-                    : "🟠 Cached Data"
+                connectionStatus
 
             );
 
@@ -554,11 +692,19 @@ export function loadBookingRequests() {
 
         error => {
 
+            if (
+
+                !isAdmin()
+
+                || currentVersion !== listenerVersion
+
+            ) return;
+
             console.error(
 
                 "Booking request listener:",
 
-                error
+                error.code || error.message
 
             );
 
@@ -628,7 +774,7 @@ function updateCounters() {
     ).length;
 
 
-    // Dashboard statistics
+    // Dashboard statistics.
 
     setText("totalRequestsCount", total);
 
@@ -639,7 +785,7 @@ function updateCounters() {
     setText("rejectedRequestsCount", rejected);
 
 
-    // Online Requests page statistics
+    // Online Requests page statistics.
 
     setText("requestTotal", total);
 
@@ -650,7 +796,7 @@ function updateCounters() {
     setText("requestRejected", rejected);
 
 
-    // Navigation notification badge
+    // Navigation notification badge.
 
     const badge = $("pendingRequestBadge");
 
@@ -980,11 +1126,35 @@ https://sirohigoats.com/`;
 
             <p>
 
-                Submitted:
+                <strong>Submitted:</strong>
 
                 ${escapeHTML(formatDate(request.createdAt))}
 
             </p>
+
+            ${request.status === "Approved" ? `
+
+                <p style="color:#15803d;">
+
+                    <strong>Approved On:</strong>
+
+                    ${escapeHTML(formatDate(request.approvedAt))}
+
+                </p>
+
+            ` : ""}
+
+            ${request.status === "Rejected" ? `
+
+                <p style="color:#dc2626;">
+
+                    <strong>Rejected On:</strong>
+
+                    ${escapeHTML(formatDate(request.rejectedAt))}
+
+                </p>
+
+            ` : ""}
 
             ${request.bookingId ? `
 
@@ -1115,11 +1285,20 @@ https://sirohigoats.com/`;
 
 // ========================================
 // APPROVE BOOKING REQUEST
+// PHASE 11 - ANALYTICS COMPATIBILITY
 // ========================================
 
 async function approveRequest(id) {
 
     requireAdmin();
+
+    requireLiveConnection();
+
+    if (!validDocumentId(id)) {
+
+        throw new Error("Invalid request ID.");
+
+    }
 
     const adminUid = auth.currentUser.uid;
 
@@ -1146,6 +1325,7 @@ async function approveRequest(id) {
         async transaction => {
 
             requireAdmin();
+
 
             // ========================================
             // READ BOOKING REQUEST
@@ -1177,15 +1357,7 @@ async function approveRequest(id) {
 
             }
 
-            if (
-
-                typeof request.goatId !== "string"
-
-                || !request.goatId
-
-                || request.goatId.includes("/")
-
-            ) {
+            if (!validDocumentId(request.goatId)) {
 
                 throw new Error("Invalid goat ID.");
 
@@ -1371,6 +1543,8 @@ async function approveRequest(id) {
 
                 );
 
+            requireAdmin();
+
 
             // ========================================
             // ALL TRANSACTION READS COMPLETE
@@ -1380,17 +1554,22 @@ async function approveRequest(id) {
 
             // ========================================
             // CREATE OFFICIAL BOOKING
+            // PHASE 11 - LIFECYCLE TIMESTAMPS
             // ========================================
 
             transaction.set(bookingRef, {
 
                 requestId: id,
 
-                trackingId: request.trackingId || null,
+                trackingId:
+
+                    request.trackingId || null,
 
                 customerName: name,
 
-                customerPhone: request.customerPhone,
+                customerPhone:
+
+                    request.customerPhone,
 
                 customerWhatsApp:
 
@@ -1430,11 +1609,21 @@ async function approveRequest(id) {
 
                     request.customerMessage || "",
 
+
+                // ====================================
+                // GOAT INFORMATION
+                // ====================================
+
                 goatId: request.goatId,
 
                 goatName: goat.name,
 
                 goatPrice: price,
+
+
+                // ====================================
+                // FINANCIAL INFORMATION
+                // ====================================
 
                 advanceAmount: 0,
 
@@ -1446,9 +1635,23 @@ async function approveRequest(id) {
 
                 payments: [],
 
+
+                // ====================================
+                // BOOKING INFORMATION
+                // ====================================
+
                 status: "Pending",
 
                 source: "Online Booking",
+
+
+                // ====================================
+                // ANALYTICS LIFECYCLE TIMESTAMPS
+                // ====================================
+
+                completedAt: null,
+
+                cancelledAt: null,
 
                 createdAt: serverTimestamp(),
 
@@ -1508,6 +1711,7 @@ async function approveRequest(id) {
 
             // ========================================
             // SYNCHRONIZE CUSTOMER TRACKING
+            // KEEP EXISTING TRACKING SCHEMA
             // ========================================
 
             if (trackingRef) {
@@ -1561,12 +1765,19 @@ async function approveRequest(id) {
 
 // ========================================
 // REJECT BOOKING REQUEST
-// VERSION 1.2.0
 // ========================================
 
 async function rejectRequest(id) {
 
     requireAdmin();
+
+    requireLiveConnection();
+
+    if (!validDocumentId(id)) {
+
+        throw new Error("Invalid request ID.");
+
+    }
 
     const adminUid = auth.currentUser.uid;
 
@@ -1672,6 +1883,8 @@ async function rejectRequest(id) {
                     id
 
                 );
+
+            requireAdmin();
 
 
             // ========================================
@@ -1781,6 +1994,16 @@ $("requestList")?.addEventListener(
 
         const action = button.dataset.requestAction;
 
+        if (!validDocumentId(id)) return;
+
+        if (
+
+            action !== "approve"
+
+            && action !== "reject"
+
+        ) return;
+
         if (processingRequests.has(id)) return;
 
         if (!requestsLoaded) {
@@ -1827,17 +2050,21 @@ $("requestList")?.addEventListener(
 
                 "Booking request action failed:",
 
-                error
+                error.code || error.message
 
             );
 
-            showMessage(
+            if (isAdmin()) {
 
-                error.message,
+                showMessage(
 
-                true
+                    error.message,
 
-            );
+                    true
+
+                );
+
+            }
 
         } finally {
 
@@ -1880,27 +2107,76 @@ $("requestSort")?.addEventListener(
 
 );
 
+
+// ========================================
+// REFRESH REQUESTS
+// ========================================
+
 $("refreshRequestsBtn")?.addEventListener(
 
     "click",
 
-    loadBookingRequests
+    () => {
+
+        if (!isAdmin()) return;
+
+        if (processingRequests.size > 0) {
+
+            showMessage(
+
+                "A booking operation is still running.",
+
+                true
+
+            );
+
+            return;
+
+        }
+
+        loadBookingRequests();
+
+    }
 
 );
+
+
+// ========================================
+// RETRY REQUEST CONNECTION
+// ========================================
 
 $("retryRequestsBtn")?.addEventListener(
 
     "click",
 
-    loadBookingRequests
+    () => {
+
+        if (
+
+            !isAdmin()
+
+            || processingRequests.size > 0
+
+        ) return;
+
+        loadBookingRequests();
+
+    }
 
 );
+
+
+// ========================================
+// RESET REQUEST FILTERS
+// ========================================
 
 $("resetRequestFilters")?.addEventListener(
 
     "click",
 
     () => {
+
+        if (!isAdmin()) return;
 
         if ($("requestSearch")) {
 
@@ -1947,6 +2223,19 @@ onAuthStateChanged(auth, user => {
 
 
 // ========================================
+// INITIALIZATION COMPLETE
+// ========================================
+
+console.log(
+
+    "Sirohi Goat Farm Booking Requests v1.3.0 initialized."
+
+);
+
+
+// ========================================
 // END OF BOOKING-REQUESTS.JS
-// VERSION 1.2.0
+// VERSION 1.3.0
+// PHASE 11 - STEP 11.6B
+// SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
