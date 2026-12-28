@@ -1,12 +1,13 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN NOTIFICATION SYSTEM
-// VERSION 1.0.0
-// PHASE 10 - STEP 3
+// VERSION 1.2.0
+// PHASE 10 - STEP 7F.11A
 // FILE: admin-notifications.js
 // ========================================
 
 import {
+    app,
     auth,
     db,
     ADMIN_UID,
@@ -40,16 +41,25 @@ const TOAST_DURATION = 7000;
 const REQUEST_COLLECTION =
     COLLECTIONS.BOOKING_REQUESTS;
 
+const DEVICE_COLLECTION =
+    COLLECTIONS.ADMIN_DEVICES || "adminDevices";
+
+const DEVICE_STORAGE_KEY =
+    `sirohi_admin_device_${ADMIN_UID}`;
+
 const STORAGE_PREFIX =
     `sirohi_admin_${ADMIN_UID}_`;
 
 const STORAGE_KEYS = {
 
-    settings: STORAGE_PREFIX + "notification_settings",
+    settings:
+        STORAGE_PREFIX + "notification_settings",
 
-    history: STORAGE_PREFIX + "notification_history",
+    history:
+        STORAGE_PREFIX + "notification_history",
 
-    seen: STORAGE_PREFIX + "seen_requests"
+    seen:
+        STORAGE_PREFIX + "seen_requests"
 
 };
 
@@ -70,7 +80,7 @@ const DEFAULT_SETTINGS = {
 
 
 // ========================================
-// GLOBAL VARIABLES
+// GLOBAL STATE
 // ========================================
 
 let settings = { ...DEFAULT_SETTINGS };
@@ -79,7 +89,13 @@ let notifications = [];
 
 let seenRequests = new Set();
 
+let knownRequests = new Set();
+
 let unsubscribeRequests = null;
+
+let unsubscribeDevices = null;
+
+let unsubscribeMessaging = null;
 
 let initialSnapshot = true;
 
@@ -89,6 +105,10 @@ let audioContext = null;
 
 let sessionVersion = 0;
 
+let currentDeviceRegistered = false;
+
+let deviceStateKnown = false;
+
 
 // ========================================
 // ADMIN SECURITY
@@ -97,6 +117,79 @@ let sessionVersion = 0;
 function isAdmin() {
 
     return auth.currentUser?.uid === ADMIN_UID;
+
+}
+
+function validSession(version) {
+
+    return isAdmin()
+
+        && sessionVersion === version;
+
+}
+
+
+// ========================================
+// SAFE DOM HELPERS
+// ========================================
+
+function setText(id, value) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.textContent = value;
+
+    }
+
+}
+
+function setHidden(id, hidden) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.hidden = hidden;
+
+    }
+
+}
+
+function setDisabled(id, disabled) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.disabled = disabled;
+
+    }
+
+}
+
+function setChecked(id, checked) {
+
+    const element = $(id);
+
+    if (element) {
+
+        element.checked = checked;
+
+    }
+
+}
+
+function on(id, event, handler) {
+
+    $(id)?.addEventListener(
+
+        event,
+
+        handler
+
+    );
 
 }
 
@@ -111,7 +204,11 @@ function readStorage(key, fallback) {
 
         const value = localStorage.getItem(key);
 
-        return value ? JSON.parse(value) : fallback;
+        return value
+
+            ? JSON.parse(value)
+
+            : fallback;
 
     } catch {
 
@@ -138,6 +235,37 @@ function writeStorage(key, value) {
     } catch {
 
         return false;
+
+    }
+
+}
+
+
+// ========================================
+// GET CURRENT DEVICE ID
+// ========================================
+
+function getCurrentDeviceId() {
+
+    try {
+
+        const id = localStorage.getItem(
+
+            DEVICE_STORAGE_KEY
+
+        );
+
+        return id
+
+            && /^[a-f0-9]{32}$/.test(id)
+
+                ? id
+
+                : null;
+
+    } catch {
+
+        return null;
 
     }
 
@@ -179,15 +307,21 @@ function escapeHTML(value) {
 
 function money(value) {
 
-    return new Intl.NumberFormat("en-IN", {
+    return new Intl.NumberFormat(
 
-        style: "currency",
+        "en-IN",
 
-        currency: "INR",
+        {
 
-        maximumFractionDigits: 2
+            style: "currency",
 
-    }).format(Number(value) || 0);
+            currency: "INR",
+
+            maximumFractionDigits: 2
+
+        }
+
+    ).format(Number(value) || 0);
 
 }
 
@@ -198,38 +332,35 @@ function money(value) {
 
 function formatDate(value) {
 
-    const date = new Date(value);
+    try {
 
-    if (Number.isNaN(date.getTime())) {
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+
+            return "Unknown";
+
+        }
+
+        return date.toLocaleString(
+
+            "en-IN",
+
+            {
+
+                timeZone: "Asia/Kolkata",
+
+                dateStyle: "medium",
+
+                timeStyle: "short"
+
+            }
+
+        );
+
+    } catch {
 
         return "Unknown";
-
-    }
-
-    return date.toLocaleString("en-IN", {
-
-        timeZone: "Asia/Kolkata",
-
-        dateStyle: "medium",
-
-        timeStyle: "short"
-
-    });
-
-}
-
-
-// ========================================
-// SET TEXT
-// ========================================
-
-function setText(id, value) {
-
-    const element = $(id);
-
-    if (element) {
-
-        element.textContent = value;
 
     }
 
@@ -240,9 +371,17 @@ function setText(id, value) {
 // SETTINGS MESSAGE
 // ========================================
 
-function showMessage(message, type = "success") {
+function showMessage(
 
-    const element = $("notificationSettingsMessage");
+    message,
+
+    type = "success"
+
+) {
+
+    const element =
+
+        $("notificationSettingsMessage");
 
     if (!element) return;
 
@@ -256,12 +395,41 @@ function showMessage(message, type = "success") {
 
 
 // ========================================
-// LOAD LOCAL SETTINGS
+// CONNECTION STATUS
+// ========================================
+
+function updateConnectionStatus(
+
+    message,
+
+    connected = false
+
+) {
+
+    const element =
+
+        $("notificationConnectionStatus");
+
+    if (!element) return;
+
+    element.textContent = message;
+
+    element.className = connected
+
+        ? "notification-status connected"
+
+        : "notification-status disconnected";
+
+}
+
+
+// ========================================
+// LOAD LOCAL DATA
 // ========================================
 
 function loadLocalData() {
 
-    const savedSettings = readStorage(
+    const saved = readStorage(
 
         STORAGE_KEYS.settings,
 
@@ -273,15 +441,15 @@ function loadLocalData() {
 
         liveAlerts:
 
-            savedSettings.liveAlerts !== false,
+            saved.liveAlerts !== false,
 
         sound:
 
-            savedSettings.sound === true,
+            saved.sound === true,
 
         browserNotifications:
 
-            savedSettings.browserNotifications === true
+            saved.browserNotifications === true
 
     };
 
@@ -365,9 +533,11 @@ function saveHistory() {
 
 function saveSeenRequests() {
 
-    const values = Array.from(seenRequests)
+    const values = Array.from(
 
-        .slice(-MAX_SEEN_REQUESTS);
+        seenRequests
+
+    ).slice(-MAX_SEEN_REQUESTS);
 
     seenRequests = new Set(values);
 
@@ -383,28 +553,18 @@ function saveSeenRequests() {
 
 
 // ========================================
-// UPDATE CONNECTION STATUS
+// SAVE SETTINGS
 // ========================================
 
-function updateConnectionStatus(
+function saveSettings() {
 
-    message,
+    return writeStorage(
 
-    connected = false
+        STORAGE_KEYS.settings,
 
-) {
+        settings
 
-    const element = $("notificationConnectionStatus");
-
-    if (!element) return;
-
-    element.textContent = message;
-
-    element.className = connected
-
-        ? "notification-status connected"
-
-        : "notification-status disconnected";
+    );
 
 }
 
@@ -445,7 +605,6 @@ function updateStatistics() {
 
     );
 
-
     const badge = $("notificationBadge");
 
     if (badge) {
@@ -469,11 +628,25 @@ function updateStatistics() {
 
 function updateBrowserPermission() {
 
-    const element = $("browserPermissionStatus");
+    const element =
 
-    const button = $("enableBrowserNotifications");
+        $("browserPermissionStatus");
+
+    const button =
+
+        $("enableBrowserNotifications");
 
     if (!element || !button) return;
+
+    if (!isAdmin()) {
+
+        button.disabled = true;
+
+        element.textContent = "Not Connected";
+
+        return;
+
+    }
 
     if (
 
@@ -503,13 +676,15 @@ function updateBrowserPermission() {
 
     }[permission] || "Unknown";
 
-    button.disabled = permission === "denied";
+    button.disabled =
+
+        permission === "denied";
 
     button.textContent =
 
-        permission === "granted"
+        settings.browserNotifications
 
-        && settings.browserNotifications
+        && permission === "granted"
 
             ? "Enabled"
 
@@ -519,20 +694,59 @@ function updateBrowserPermission() {
 
 
 // ========================================
-// APPLY SETTINGS TO UI
+// BACKGROUND PUSH STATUS
+// ========================================
+
+function updateBackgroundStatus() {
+
+    const element =
+
+        $("backgroundPushStatus");
+
+    if (!element) return;
+
+    if (!deviceStateKnown) {
+
+        element.textContent = "Checking Device...";
+
+        return;
+
+    }
+
+    element.textContent = currentDeviceRegistered
+
+        ? "Device Registered"
+
+        : "Device Not Registered";
+
+}
+
+
+// ========================================
+// APPLY SETTINGS
 // ========================================
 
 function applySettings() {
 
-    $("enableLiveAlerts").checked =
+    setChecked(
 
-        settings.liveAlerts;
+        "enableLiveAlerts",
 
-    $("enableNotificationSound").checked =
+        settings.liveAlerts
 
-        settings.sound;
+    );
+
+    setChecked(
+
+        "enableNotificationSound",
+
+        settings.sound
+
+    );
 
     updateBrowserPermission();
+
+    updateBackgroundStatus();
 
     setText(
 
@@ -550,7 +764,58 @@ function applySettings() {
 
 
 // ========================================
-// INITIALIZE NOTIFICATION AUDIO
+// ENABLE NOTIFICATION CONTROLS
+// ========================================
+
+function enableControls(enabled) {
+
+    const ids = [
+
+        "enableLiveAlerts",
+
+        "enableNotificationSound",
+
+        "saveNotificationSettings",
+
+        "testNotificationBtn",
+
+        "disableNotificationsBtn",
+
+        "markAllNotificationsRead",
+
+        "clearNotificationsBtn",
+
+        "notificationFilter"
+
+    ];
+
+    ids.forEach(id => {
+
+        setDisabled(id, !enabled);
+
+    });
+
+    if (enabled) {
+
+        updateBrowserPermission();
+
+    } else {
+
+        setDisabled(
+
+            "enableBrowserNotifications",
+
+            true
+
+        );
+
+    }
+
+}
+
+
+// ========================================
+// INITIALIZE AUDIO
 // ========================================
 
 async function initializeAudio() {
@@ -577,7 +842,11 @@ async function initializeAudio() {
 
         }
 
-        if (audioContext.state === "suspended") {
+        if (
+
+            audioContext.state === "suspended"
+
+        ) {
 
             await audioContext.resume();
 
@@ -632,7 +901,9 @@ function playNotificationSound(force = false) {
 
             oscillator.type = "sine";
 
-            oscillator.frequency.value = frequency;
+            oscillator.frequency.value =
+
+                frequency;
 
             gain.gain.setValueAtTime(
 
@@ -660,7 +931,11 @@ function playNotificationSound(force = false) {
 
             oscillator.connect(gain);
 
-            gain.connect(audioContext.destination);
+            gain.connect(
+
+                audioContext.destination
+
+            );
 
             oscillator.start(time);
 
@@ -672,9 +947,7 @@ function playNotificationSound(force = false) {
 
         console.warn(
 
-            "Notification sound unavailable:",
-
-            error
+            "Notification audio unavailable."
 
         );
 
@@ -684,30 +957,24 @@ function playNotificationSound(force = false) {
 
 
 // ========================================
-// OPEN BOOKING REQUESTS PAGE
+// OPEN BOOKING REQUESTS
 // ========================================
 
 function openBookingRequests() {
 
     if (!isAdmin()) return;
 
-    const button = document.querySelector(
+    document.querySelector(
 
         '[data-page="requestsPage"]'
 
-    );
-
-    if (button) {
-
-        button.click();
-
-    }
+    )?.click();
 
 }
 
 
 // ========================================
-// SHOW TOAST NOTIFICATION
+// SHOW TOAST
 // ========================================
 
 function showToast(notification) {
@@ -720,7 +987,9 @@ function showToast(notification) {
 
     if (!container) return;
 
-    const toast = document.createElement("div");
+    const toast =
+
+        document.createElement("div");
 
     toast.className = "notification-toast";
 
@@ -746,15 +1015,19 @@ function showToast(notification) {
 
             </p>
 
-            <button
+            ${notification.type === "booking" ? `
 
-                type="button"
+                <button
 
-                class="notification-toast-open">
+                    type="button"
 
-                View Requests
+                    class="notification-toast-open">
 
-            </button>
+                    View Requests
+
+                </button>
+
+            ` : ""}
 
         </div>
 
@@ -776,7 +1049,7 @@ function showToast(notification) {
 
         ".notification-toast-open"
 
-    ).addEventListener("click", () => {
+    )?.addEventListener("click", () => {
 
         markNotificationRead(notification.id);
 
@@ -790,7 +1063,7 @@ function showToast(notification) {
 
         ".notification-toast-close"
 
-    ).addEventListener("click", () => {
+    )?.addEventListener("click", () => {
 
         toast.remove();
 
@@ -814,8 +1087,7 @@ function showToast(notification) {
 
 
 // ========================================
-// SHOW BROWSER NOTIFICATION
-// FOREGROUND ONLY
+// FOREGROUND BROWSER NOTIFICATION
 // ========================================
 
 function showBrowserNotification(notification) {
@@ -824,27 +1096,48 @@ function showBrowserNotification(notification) {
 
     if (!settings.browserNotifications) return;
 
-    if (!("Notification" in window)) return;
+    // Registered devices already receive FCM.
+    // Avoid an additional local system alert.
 
-    if (Notification.permission !== "granted") return;
+    if (
+
+        !deviceStateKnown
+
+        || currentDeviceRegistered
+
+    ) return;
+
+    if (
+
+        !("Notification" in window)
+
+        || Notification.permission !== "granted"
+
+    ) return;
 
     try {
 
-        // Do not include customer personal data.
+        const browserNotification =
 
-        const browserNotification = new Notification(
+            new Notification(
 
-            FARM_NAME,
+                FARM_NAME,
 
-            {
+                {
 
-                body: "New farm booking alert. Open the admin panel to review.",
+                    body:
 
-                tag: notification.id
+                        notification.type === "test"
 
-            }
+                            ? "Farm test notification."
 
-        );
+                            : "New booking alert. Open the admin panel to review.",
+
+                    tag: notification.id
+
+                }
+
+            );
 
         browserNotification.onclick = () => {
 
@@ -852,9 +1145,21 @@ function showBrowserNotification(notification) {
 
                 window.focus();
 
-                markNotificationRead(notification.id);
+                markNotificationRead(
 
-                openBookingRequests();
+                    notification.id
+
+                );
+
+                if (
+
+                    notification.type === "booking"
+
+                ) {
+
+                    openBookingRequests();
+
+                }
 
             }
 
@@ -868,13 +1173,11 @@ function showBrowserNotification(notification) {
 
         }, 10000);
 
-    } catch (error) {
+    } catch {
 
         console.warn(
 
-            "System notification unavailable:",
-
-            error
+            "Foreground system notification unavailable."
 
         );
 
@@ -884,18 +1187,32 @@ function showBrowserNotification(notification) {
 
 
 // ========================================
-// CREATE NEW NOTIFICATION
+// ADD NOTIFICATION
 // ========================================
 
-function addNotification(notification) {
+function addNotification(
 
-    if (!isAdmin()) return;
+    notification,
 
-    if (notifications.some(
+    displayAlert = true
 
-        item => item.id === notification.id
+) {
 
-    )) return;
+    if (!isAdmin()) return false;
+
+    if (
+
+        notifications.some(
+
+            item => item.id === notification.id
+
+        )
+
+    ) {
+
+        return false;
+
+    }
 
     notifications.unshift({
 
@@ -903,7 +1220,11 @@ function addNotification(notification) {
 
         read: false,
 
-        createdAt: new Date().toISOString()
+        createdAt:
+
+            notification.createdAt
+
+            || new Date().toISOString()
 
     });
 
@@ -913,40 +1234,90 @@ function addNotification(notification) {
 
     renderNotifications();
 
-    showToast(notification);
+    if (displayAlert) {
 
-    playNotificationSound();
+        showToast(notification);
 
-    showBrowserNotification(notification);
+        playNotificationSound();
+
+        showBrowserNotification(notification);
+
+    }
+
+    return true;
 
 }
 
 
 // ========================================
-// PROCESS NEW BOOKING REQUEST
+// VALIDATE REQUEST ID
 // ========================================
 
-function processNewRequest(id, request) {
+function validRequestId(id) {
+
+    return typeof id === "string"
+
+        && /^[A-Za-z0-9_-]{1,150}$/.test(id);
+
+}
+
+
+// ========================================
+// PROCESS BOOKING ALERT
+// SHARED FIRESTORE / FCM DEDUPLICATION
+// ========================================
+
+function processBookingAlert(
+
+    id,
+
+    request = {},
+
+    source = "firestore"
+
+) {
 
     if (!isAdmin()) return;
+
+    if (!validRequestId(id)) return;
 
     if (seenRequests.has(id)) return;
 
     seenRequests.add(id);
 
+    saveSeenRequests();
+
     if (!settings.liveAlerts) return;
 
-    if (request.status !== "Pending Approval") {
+    if (
+
+        source === "firestore"
+
+        && request.status !== "Pending Approval"
+
+    ) {
 
         return;
 
     }
 
-    const goatName = String(
+    let message =
 
-        request.goatName || "Sirohi Goat"
+        "A new booking request has been received.";
 
-    ).slice(0, 150);
+    if (request.goatName) {
+
+        const goatName = String(
+
+            request.goatName
+
+        ).slice(0, 150);
+
+        message =
+
+            `${goatName} — ${money(request.goatPrice)} — Pending Approval`;
+
+    }
 
     addNotification({
 
@@ -958,9 +1329,9 @@ function processNewRequest(id, request) {
 
         title: "New Goat Booking Request",
 
-        message:
+        message,
 
-            `${goatName} — ${money(request.goatPrice)} — Pending Approval`
+        source
 
     });
 
@@ -968,42 +1339,62 @@ function processNewRequest(id, request) {
 
 
 // ========================================
-// START REAL-TIME FIRESTORE LISTENER
+// START FIRESTORE LISTENER
 // ========================================
 
 function startNotificationListener() {
 
     if (!isAdmin()) return;
 
-    stopNotificationListener();
+    if (unsubscribeRequests) {
 
-    initialSnapshot = true;
+        unsubscribeRequests();
+
+        unsubscribeRequests = null;
+
+    }
 
     const currentSession = sessionVersion;
 
+    initialSnapshot = true;
+
+    knownRequests = new Set();
+
     updateConnectionStatus("Connecting...");
 
-    $("notificationLoading").hidden = false;
+    setHidden(
 
-    $("notificationEmpty").hidden = true;
+        "notificationLoading",
+
+        false
+
+    );
+
+    setHidden(
+
+        "notificationEmpty",
+
+        true
+
+    );
 
     unsubscribeRequests = onSnapshot(
 
         collection(db, REQUEST_COLLECTION),
 
-        { includeMetadataChanges: true },
+        {
+
+            includeMetadataChanges: true
+
+        },
 
         snapshot => {
 
-            if (
+            if (!validSession(currentSession)) {
 
-                !isAdmin()
+                return;
 
-                || currentSession !== sessionVersion
-
-            ) return;
-
-            // Wait for authoritative server data.
+            }
 
             if (snapshot.metadata.fromCache) {
 
@@ -1017,15 +1408,17 @@ function startNotificationListener() {
 
             }
 
-            pendingRequests = snapshot.docs.filter(
+            pendingRequests =
 
-                item =>
+                snapshot.docs.filter(
 
-                    item.data().status
+                    item =>
 
-                    === "Pending Approval"
+                        item.data().status
 
-            ).length;
+                        === "Pending Approval"
+
+                ).length;
 
             updateConnectionStatus(
 
@@ -1043,13 +1436,22 @@ function startNotificationListener() {
 
             );
 
-            $("notificationLoading").hidden = true;
+            setHidden(
+
+                "notificationLoading",
+
+                true
+
+            );
 
             if (initialSnapshot) {
 
-                // Do not alert for all historical requests.
+                // Establish a baseline without
+                // alerting for old booking requests.
 
                 snapshot.docs.forEach(item => {
+
+                    knownRequests.add(item.id);
 
                     seenRequests.add(item.id);
 
@@ -1067,23 +1469,33 @@ function startNotificationListener() {
 
             }
 
-            snapshot.docChanges().forEach(change => {
+            // Compare the full authoritative
+            // snapshot to avoid missing documents
+            // first received through local cache.
 
-                if (change.type === "added") {
+            snapshot.docs.forEach(item => {
 
-                    processNewRequest(
+                if (
 
-                        change.doc.id,
+                    !knownRequests.has(item.id)
 
-                        change.doc.data()
+                ) {
+
+                    knownRequests.add(item.id);
+
+                    processBookingAlert(
+
+                        item.id,
+
+                        item.data(),
+
+                        "firestore"
 
                     );
 
                 }
 
             });
-
-            saveSeenRequests();
 
             updateStatistics();
 
@@ -1093,19 +1505,17 @@ function startNotificationListener() {
 
         error => {
 
-            if (
+            if (!validSession(currentSession)) {
 
-                currentSession !== sessionVersion
+                return;
 
-                || !isAdmin()
-
-            ) return;
+            }
 
             console.error(
 
-                "Notification listener error:",
+                "Notification listener failed:",
 
-                error
+                error.code
 
             );
 
@@ -1115,13 +1525,19 @@ function startNotificationListener() {
 
             );
 
-            $("notificationLoading").hidden = true;
+            setHidden(
+
+                "notificationLoading",
+
+                true
+
+            );
 
             renderNotifications();
 
             showMessage(
 
-                "Unable to connect to Firebase notifications.",
+                "Unable to load live booking alerts.",
 
                 "error"
 
@@ -1135,10 +1551,207 @@ function startNotificationListener() {
 
 
 // ========================================
-// STOP FIRESTORE LISTENER
+// MONITOR CURRENT REGISTERED DEVICE
 // ========================================
 
-function stopNotificationListener() {
+function startDeviceMonitor() {
+
+    if (!isAdmin()) return;
+
+    if (unsubscribeDevices) {
+
+        unsubscribeDevices();
+
+        unsubscribeDevices = null;
+
+    }
+
+    const currentSession = sessionVersion;
+
+    unsubscribeDevices = onSnapshot(
+
+        collection(db, DEVICE_COLLECTION),
+
+        {
+
+            includeMetadataChanges: true
+
+        },
+
+        snapshot => {
+
+            if (
+
+                !validSession(currentSession)
+
+                || snapshot.metadata.fromCache
+
+            ) return;
+
+            const currentId =
+
+                getCurrentDeviceId();
+
+            currentDeviceRegistered =
+
+                snapshot.docs.some(item => {
+
+                    const device = item.data();
+
+                    return item.id === currentId
+
+                        && device.uid === ADMIN_UID
+
+                        && device.enabled === true;
+
+                });
+
+            deviceStateKnown = true;
+
+            updateBackgroundStatus();
+
+        },
+
+        error => {
+
+            if (!validSession(currentSession)) {
+
+                return;
+
+            }
+
+            deviceStateKnown = false;
+
+            updateBackgroundStatus();
+
+            console.warn(
+
+                "Device monitoring unavailable:",
+
+                error.code
+
+            );
+
+        }
+
+    );
+
+}
+
+
+// ========================================
+// FOREGROUND FCM MESSAGE HANDLING
+// NO SERVICE WORKER REGISTRATION HERE
+// ========================================
+
+async function startForegroundMessaging() {
+
+    if (!isAdmin()) return;
+
+    const currentSession = sessionVersion;
+
+    try {
+
+        if (
+
+            !window.isSecureContext
+
+            || !("serviceWorker" in navigator)
+
+            || !("Notification" in window)
+
+        ) return;
+
+        const sdk = await import(
+
+            "https://www.gstatic.com/firebasejs/13.5.0/firebase-messaging.js"
+
+        );
+
+        if (!await sdk.isSupported()) {
+
+            return;
+
+        }
+
+        if (!validSession(currentSession)) {
+
+            return;
+
+        }
+
+        const messaging = sdk.getMessaging(app);
+
+        if (unsubscribeMessaging) {
+
+            unsubscribeMessaging();
+
+        }
+
+        unsubscribeMessaging = sdk.onMessage(
+
+            messaging,
+
+            payload => {
+
+                if (
+
+                    !validSession(currentSession)
+
+                ) return;
+
+                const data = payload.data || {};
+
+                if (
+
+                    data.type ===
+
+                    "NEW_BOOKING_REQUEST"
+
+                ) {
+
+                    processBookingAlert(
+
+                        data.requestId,
+
+                        {},
+
+                        "fcm"
+
+                    );
+
+                }
+
+            }
+
+        );
+
+        console.log(
+
+            "Foreground FCM listener initialized."
+
+        );
+
+    } catch (error) {
+
+        console.warn(
+
+            "Optional foreground FCM unavailable:",
+
+            error.code || error.message
+
+        );
+
+    }
+
+}
+
+
+// ========================================
+// STOP NOTIFICATION SERVICES
+// ========================================
+
+function stopServices() {
 
     sessionVersion++;
 
@@ -1150,7 +1763,29 @@ function stopNotificationListener() {
 
     }
 
+    if (unsubscribeDevices) {
+
+        unsubscribeDevices();
+
+        unsubscribeDevices = null;
+
+    }
+
+    if (unsubscribeMessaging) {
+
+        unsubscribeMessaging();
+
+        unsubscribeMessaging = null;
+
+    }
+
     initialSnapshot = true;
+
+    knownRequests = new Set();
+
+    currentDeviceRegistered = false;
+
+    deviceStateKnown = false;
 
 }
 
@@ -1173,29 +1808,39 @@ function renderNotifications() {
 
     }
 
-    const filter = $("notificationFilter").value;
+    const filter =
 
-    const filtered = notifications.filter(item => {
+        $("notificationFilter")?.value || "all";
 
-        if (filter === "unread") {
+    const filtered = notifications.filter(
 
-            return !item.read;
+        item => {
+
+            if (filter === "unread") {
+
+                return !item.read;
+
+            }
+
+            if (filter === "read") {
+
+                return item.read;
+
+            }
+
+            return true;
 
         }
 
-        if (filter === "read") {
+    );
 
-            return item.read;
+    setHidden(
 
-        }
+        "notificationEmpty",
 
-        return true;
+        filtered.length > 0
 
-    });
-
-    $("notificationEmpty").hidden =
-
-        filtered.length > 0;
+    );
 
     container.innerHTML = filtered.map(item => `
 
@@ -1326,7 +1971,7 @@ function markNotificationRead(id) {
 
 
 // ========================================
-// DELETE INDIVIDUAL NOTIFICATION
+// DELETE NOTIFICATION
 // ========================================
 
 function deleteNotification(id) {
@@ -1352,7 +1997,9 @@ function deleteNotification(id) {
 // MARK ALL AS READ
 // ========================================
 
-$("markAllNotificationsRead").addEventListener(
+on(
+
+    "markAllNotificationsRead",
 
     "click",
 
@@ -1372,7 +2019,11 @@ $("markAllNotificationsRead").addEventListener(
 
         renderNotifications();
 
-        showMessage("All notifications marked as read.");
+        showMessage(
+
+            "All notifications marked as read."
+
+        );
 
     }
 
@@ -1380,10 +2031,12 @@ $("markAllNotificationsRead").addEventListener(
 
 
 // ========================================
-// CLEAR NOTIFICATION HISTORY
+// CLEAR HISTORY
 // ========================================
 
-$("clearNotificationsBtn").addEventListener(
+on(
+
+    "clearNotificationsBtn",
 
     "click",
 
@@ -1399,13 +2052,20 @@ $("clearNotificationsBtn").addEventListener(
 
         notifications = [];
 
+        // Retain seen request IDs to avoid
+        // recreating previously deleted alerts.
+
         saveHistory();
 
         updateStatistics();
 
         renderNotifications();
 
-        showMessage("Notification history cleared.");
+        showMessage(
+
+            "Notification history cleared."
+
+        );
 
     }
 
@@ -1416,7 +2076,9 @@ $("clearNotificationsBtn").addEventListener(
 // NOTIFICATION FILTER
 // ========================================
 
-$("notificationFilter").addEventListener(
+on(
+
+    "notificationFilter",
 
     "change",
 
@@ -1429,7 +2091,9 @@ $("notificationFilter").addEventListener(
 // NOTIFICATION ITEM ACTIONS
 // ========================================
 
-$("notificationList").addEventListener(
+on(
+
+    "notificationList",
 
     "click",
 
@@ -1480,7 +2144,9 @@ $("notificationList").addEventListener(
 // SAVE NOTIFICATION SETTINGS
 // ========================================
 
-$("saveNotificationSettings").addEventListener(
+on(
+
+    "saveNotificationSettings",
 
     "click",
 
@@ -1488,31 +2154,51 @@ $("saveNotificationSettings").addEventListener(
 
         if (!isAdmin()) return;
 
+        const currentSession = sessionVersion;
+
         settings.liveAlerts =
 
-            $("enableLiveAlerts").checked;
+            $("enableLiveAlerts")?.checked
+
+            ?? true;
 
         settings.sound =
 
-            $("enableNotificationSound").checked;
+            $("enableNotificationSound")?.checked
+
+            ?? false;
+
+        let audioReady = true;
 
         if (settings.sound) {
 
-            await initializeAudio();
+            audioReady = await initializeAudio();
 
         }
 
-        if (!isAdmin()) return;
+        if (!validSession(currentSession)) {
 
-        const saved = writeStorage(
+            return;
 
-            STORAGE_KEYS.settings,
+        }
 
-            settings
-
-        );
+        const saved = saveSettings();
 
         applySettings();
+
+        if (!audioReady) {
+
+            showMessage(
+
+                "Settings applied. Sound is currently unavailable.",
+
+                "warning"
+
+            );
+
+            return;
+
+        }
 
         showMessage(
 
@@ -1535,13 +2221,17 @@ $("saveNotificationSettings").addEventListener(
 // ENABLE BROWSER NOTIFICATIONS
 // ========================================
 
-$("enableBrowserNotifications").addEventListener(
+on(
+
+    "enableBrowserNotifications",
 
     "click",
 
     async () => {
 
         if (!isAdmin()) return;
+
+        const currentSession = sessionVersion;
 
         if (
 
@@ -1553,7 +2243,7 @@ $("enableBrowserNotifications").addEventListener(
 
             showMessage(
 
-                "Browser notifications are not supported on this device.",
+                "Browser notifications are unsupported.",
 
                 "error"
 
@@ -1569,43 +2259,37 @@ $("enableBrowserNotifications").addEventListener(
 
                 await Notification.requestPermission();
 
-            if (!isAdmin()) return;
+            if (!validSession(currentSession)) {
+
+                return;
+
+            }
 
             settings.browserNotifications =
 
                 permission === "granted";
 
-            writeStorage(
-
-                STORAGE_KEYS.settings,
-
-                settings
-
-            );
+            saveSettings();
 
             updateBrowserPermission();
 
-            if (permission === "granted") {
+            showMessage(
 
-                showMessage(
+                permission === "granted"
 
-                    "Browser notification permission granted."
+                    ? "Browser notification permission granted."
 
-                );
+                    : "Notification permission was not granted.",
 
-            } else {
+                permission === "granted"
 
-                showMessage(
+                    ? "success"
 
-                    "Browser notification permission was not granted.",
+                    : "warning"
 
-                    "warning"
+            );
 
-                );
-
-            }
-
-        } catch (error) {
+        } catch {
 
             showMessage(
 
@@ -1623,10 +2307,13 @@ $("enableBrowserNotifications").addEventListener(
 
 
 // ========================================
-// DISABLE ALL LIVE ALERTS
+// DISABLE LOCAL LIVE ALERTS
+// DOES NOT REMOVE BACKGROUND PUSH DEVICE
 // ========================================
 
-$("disableNotificationsBtn").addEventListener(
+on(
+
+    "disableNotificationsBtn",
 
     "click",
 
@@ -1640,21 +2327,21 @@ $("disableNotificationsBtn").addEventListener(
 
         settings.browserNotifications = false;
 
-        writeStorage(
-
-            STORAGE_KEYS.settings,
-
-            settings
-
-        );
+        saveSettings();
 
         applySettings();
 
         $("notificationToastContainer")
 
-            .replaceChildren();
+            ?.replaceChildren();
 
-        showMessage("Live notifications disabled.");
+        showMessage(
+
+            "Live alerts disabled. To stop background push notifications, remove this device from Registered Devices.",
+
+            "warning"
+
+        );
 
     }
 
@@ -1662,10 +2349,12 @@ $("disableNotificationsBtn").addEventListener(
 
 
 // ========================================
-// TEST NOTIFICATION
+// LOCAL TEST NOTIFICATION
 // ========================================
 
-$("testNotificationBtn").addEventListener(
+on(
+
+    "testNotificationBtn",
 
     "click",
 
@@ -1673,9 +2362,17 @@ $("testNotificationBtn").addEventListener(
 
         if (!isAdmin()) return;
 
-        const audioReady = await initializeAudio();
+        const currentSession = sessionVersion;
 
-        if (!isAdmin()) return;
+        const audioReady =
+
+            await initializeAudio();
+
+        if (!validSession(currentSession)) {
+
+            return;
+
+        }
 
         addNotification({
 
@@ -1687,7 +2384,9 @@ $("testNotificationBtn").addEventListener(
 
             message:
 
-                "Sirohi Goat Farm notification system is working."
+                "Sirohi Goat Farm live notification system is working.",
+
+            source: "local"
 
         });
 
@@ -1701,9 +2400,9 @@ $("testNotificationBtn").addEventListener(
 
             audioReady
 
-                ? "Test alert generated."
+                ? "Local test alert generated successfully."
 
-                : "Test alert generated. Audio is unavailable."
+                : "Local test alert generated. Sound unavailable."
 
         );
 
@@ -1718,61 +2417,138 @@ $("testNotificationBtn").addEventListener(
 
 onAuthStateChanged(auth, user => {
 
-    stopNotificationListener();
+    stopServices();
 
-    if (user && user.uid === ADMIN_UID) {
+    try {
 
-        loadLocalData();
+        if (
 
-        applySettings();
+            user
 
-        updateStatistics();
+            && user.uid === ADMIN_UID
 
-        renderNotifications();
+        ) {
 
-        startNotificationListener();
+            loadLocalData();
 
-    } else {
+            applySettings();
 
-        notifications = [];
+            enableControls(true);
 
-        seenRequests = new Set();
+            updateStatistics();
 
-        pendingRequests = 0;
+            renderNotifications();
 
-        settings = { ...DEFAULT_SETTINGS };
+            startNotificationListener();
 
-        if (audioContext) {
+            startDeviceMonitor();
 
-            audioContext.close().catch(() => {});
+            // Optional messaging must never
+            // block the main admin login.
 
-            audioContext = null;
+            void startForegroundMessaging();
+
+        } else {
+
+            notifications = [];
+
+            seenRequests = new Set();
+
+            pendingRequests = 0;
+
+            settings = {
+
+                ...DEFAULT_SETTINGS
+
+            };
+
+            if (audioContext) {
+
+                audioContext.close()
+
+                    .catch(() => {});
+
+                audioContext = null;
+
+            }
+
+            $("notificationList")
+
+                ?.replaceChildren();
+
+            $("notificationToastContainer")
+
+                ?.replaceChildren();
+
+            enableControls(false);
+
+            setHidden(
+
+                "notificationLoading",
+
+                true
+
+            );
+
+            setHidden(
+
+                "notificationEmpty",
+
+                false
+
+            );
+
+            updateStatistics();
+
+            updateConnectionStatus(
+
+                "Not Connected"
+
+            );
+
+            setText(
+
+                "notificationLastSync",
+
+                "Not Connected"
+
+            );
+
+            setText(
+
+                "notificationMode",
+
+                "Not Connected"
+
+            );
+
+            setText(
+
+                "backgroundPushStatus",
+
+                "Not Connected"
+
+            );
+
+            showMessage("");
 
         }
 
-        $("notificationList").replaceChildren();
+    } catch (error) {
 
-        $("notificationToastContainer")
+        console.error(
 
-            .replaceChildren();
+            "Notification initialization failed:",
 
-        $("notificationLoading").hidden = true;
-
-        $("notificationEmpty").hidden = false;
-
-        updateStatistics();
-
-        updateConnectionStatus("Not Connected");
-
-        setText(
-
-            "notificationLastSync",
-
-            "Not Connected"
+            error
 
         );
 
-        showMessage("");
+        updateConnectionStatus(
+
+            "Initialization Failed"
+
+        );
 
     }
 
@@ -1799,151 +2575,53 @@ document.addEventListener(
 
             updateBrowserPermission();
 
+            updateBackgroundStatus();
+
         }
 
     }
 
 );
 
+
 // ========================================
-// FIREBASE SERVICE WORKER REGISTRATION
-// PHASE 10 - STEP 5
+// AUDIO ACTIVATION BY USER INTERACTION
 // ========================================
 
-let messagingServiceWorker = null;
+document.addEventListener(
 
-async function registerMessagingServiceWorker() {
+    "pointerdown",
 
-    if (!isAdmin()) {
+    () => {
 
-        return null;
+        if (
 
-    }
+            isAdmin()
 
-    if (
+            && settings.sound
 
-        !window.isSecureContext
+            && audioContext?.state !== "running"
 
-        || !("serviceWorker" in navigator)
+        ) {
 
-    ) {
-
-        console.warn(
-
-            "Service workers are not supported."
-
-        );
-
-        return null;
-
-    }
-
-    try {
-
-        const workerURL = new URL(
-
-            "./firebase-messaging-sw.js",
-
-            import.meta.url
-
-        );
-
-        const scopeURL = new URL(
-
-            "./",
-
-            import.meta.url
-
-        );
-
-        // Avoid replacing an unrelated service worker.
-
-        const existing = await navigator.serviceWorker
-            .getRegistration(scopeURL.href);
-
-        if (existing) {
-
-            const worker = existing.active
-
-                || existing.waiting
-
-                || existing.installing;
-
-            if (
-
-                worker
-
-                && worker.scriptURL !== workerURL.href
-
-            ) {
-
-                throw new Error(
-
-                    "Another service worker is already registered."
-
-                );
-
-            }
+            void initializeAudio();
 
         }
 
-        messagingServiceWorker =
+    },
 
-            await navigator.serviceWorker.register(
+    {
 
-                workerURL.href,
-
-                {
-
-                    scope: scopeURL.href
-
-                }
-
-            );
-
-        console.log(
-
-            "Firebase messaging service worker registered:",
-
-            messagingServiceWorker.scope
-
-        );
-
-        return messagingServiceWorker;
-
-    } catch (error) {
-
-        console.error(
-
-            "Service worker registration failed:",
-
-            error
-
-        );
-
-        return null;
+        passive: true
 
     }
 
-}
+);
 
-
-// ========================================
-// REGISTER FOR AUTHORIZED ADMIN
-// ========================================
-
-onAuthStateChanged(auth, user => {
-
-    if (user && user.uid === ADMIN_UID) {
-
-        registerMessagingServiceWorker();
-
-    }
-
-});
 
 // ========================================
 // END OF ADMIN-NOTIFICATIONS.JS
-// VERSION 1.0.0
-// PHASE 10 - STEP 3
+// VERSION 1.2.0
+// PHASE 10 - STEP 7F.11A
+// SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
