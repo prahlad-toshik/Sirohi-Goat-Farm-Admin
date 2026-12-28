@@ -19,15 +19,18 @@
 
     <title>Sirohi Goat Farm | Admin Panel</title>
 
+
     <!-- MAIN STYLESHEET -->
 
     <link rel="stylesheet"
           href="./style.css?v=2.1.0">
 
+
     <!-- NOTIFICATION STYLESHEET -->
 
     <link rel="stylesheet"
           href="./admin-notifications.css?v=1.0.0">
+
 
     <style>
 
@@ -58,11 +61,23 @@
             color: #ffffff;
         }
 
+        .notification-toast-container {
+            pointer-events: none;
+        }
+
+        .notification-toast-container
+        .notification-toast {
+            pointer-events: auto;
+        }
+
         .notification-toast-container:empty {
             pointer-events: none;
         }
 
-        /* CUSTOMER TRACKING STYLES */
+
+        /* ========================================
+           CUSTOMER TRACKING STYLES
+        ======================================== */
 
         .tracking-enabled-badge,
         .tracking-legacy-badge {
@@ -129,9 +144,11 @@
             background: #14532d;
             color: #ffffff;
             text-decoration: none;
+            border: none;
             border-radius: 8px;
             font-weight: 700;
             font-size: 14px;
+            cursor: pointer;
 
         }
 
@@ -157,7 +174,56 @@
 
         }
 
-        /* JAVASCRIPT DIAGNOSTIC */
+
+        /* ========================================
+           NOTIFICATION INFORMATION
+        ======================================== */
+
+        .notification-info-note {
+
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #166534;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 15px 0;
+
+        }
+
+        .notification-warning-note {
+
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            padding: 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 15px 0;
+
+        }
+
+        #backgroundPushStatus {
+
+            display: inline-flex;
+            align-items: center;
+            padding: 7px 12px;
+            border-radius: 30px;
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: normal;
+
+        }
+
+
+        /* ========================================
+           JAVASCRIPT DIAGNOSTICS
+        ======================================== */
 
         #systemDiagnostic {
 
@@ -171,6 +237,11 @@
             overflow-wrap: anywhere;
 
         }
+
+
+        /* ========================================
+           MOBILE RESPONSIVE
+        ======================================== */
 
         @media (max-width: 480px) {
 
@@ -194,6 +265,7 @@
 </head>
 
 <body>
+
 
 <!-- ========================================
      SYSTEM DIAGNOSTICS
@@ -303,7 +375,9 @@
     </header>
 
 
-    <!-- ADMIN NAVIGATION -->
+    <!-- ========================================
+         ADMIN NAVIGATION
+    ========================================= -->
 
     <nav class="navigation"
          aria-label="Admin navigation">
@@ -470,6 +544,8 @@
             </div>
 
 
+            <!-- CUSTOMER TRACKING -->
+
             <div class="tracking-info-panel">
 
                 <h3>
@@ -505,6 +581,8 @@
             </div>
 
 
+            <!-- NOTIFICATION CENTER -->
+
             <div class="tracking-info-panel">
 
                 <h3>
@@ -515,8 +593,9 @@
 
                 <p>
 
-                    Manage booking alerts and
-                    registered notification devices.
+                    Manage live booking alerts,
+                    notification sounds, notification history
+                    and registered push notification devices.
 
                 </p>
 
@@ -530,9 +609,8 @@
 
                 <p class="tracking-security-note">
 
-                    Live notification alerts are
-                    temporarily disabled during
-                    navigation testing.
+                    Background push notifications require
+                    a supported and registered device.
 
                 </p>
 
@@ -1151,6 +1229,7 @@
 
         <!-- ========================================
              NOTIFICATION CENTER
+             PHASE 10 - STEP 7F.11C
         ========================================= -->
 
         <section id="notificationsPage"
@@ -1165,7 +1244,8 @@
 
                     <p>
 
-                        Manage farm alerts and notification preferences.
+                        Manage live alerts, notification history
+                        and background push notifications.
 
                     </p>
 
@@ -1173,13 +1253,17 @@
 
                 <span id="notificationConnectionStatus"
                       class="notification-status"
-                      role="status">
+                      role="status"
+                      aria-live="polite">
 
-                    Diagnostic Mode
+                    Connecting...
 
                 </span>
 
             </div>
+
+
+            <!-- NOTIFICATION STATISTICS -->
 
             <div class="notification-stats">
 
@@ -1218,7 +1302,9 @@
             </div>
 
 
-            <!-- NOTIFICATION SETTINGS -->
+            <!-- ========================================
+                 NOTIFICATION SETTINGS
+            ========================================= -->
 
             <div class="notification-panel">
 
@@ -1226,10 +1312,13 @@
 
                 <p>
 
-                    Live alert settings are temporarily
-                    disabled during navigation testing.
+                    Configure notification preferences
+                    for your current device.
 
                 </p>
+
+
+                <!-- LIVE ALERTS -->
 
                 <div class="notification-setting-row">
 
@@ -1237,7 +1326,12 @@
 
                         <h3>Live Booking Alerts</h3>
 
-                        <p>Receive new customer booking alerts.</p>
+                        <p>
+
+                            Receive real-time booking alerts
+                            while the admin panel is open.
+
+                        </p>
 
                     </div>
 
@@ -1255,13 +1349,21 @@
 
                 </div>
 
+
+                <!-- SOUND -->
+
                 <div class="notification-setting-row">
 
                     <div>
 
                         <h3>🔊 Notification Sound</h3>
 
-                        <p>Play sound when a booking arrives.</p>
+                        <p>
+
+                            Play an alert sound when a
+                            new booking request arrives.
+
+                        </p>
 
                     </div>
 
@@ -1278,18 +1380,27 @@
 
                 </div>
 
+
+                <!-- BROWSER NOTIFICATIONS -->
+
                 <div class="notification-setting-row">
 
                     <div>
 
                         <h3>Browser Notifications</h3>
 
-                        <p>Display system notifications.</p>
+                        <p>
+
+                            Enable supported local browser
+                            notification alerts.
+
+                        </p>
 
                         <span id="browserPermissionStatus"
-                              class="notification-status">
+                              class="notification-status"
+                              role="status">
 
-                            Not Checked
+                            Checking Permission...
 
                         </span>
 
@@ -1306,6 +1417,9 @@
 
                 </div>
 
+
+                <!-- BACKGROUND PUSH STATUS -->
+
                 <div class="notification-setting-row">
 
                     <div>
@@ -1314,19 +1428,38 @@
 
                         <p>
 
-                            Receive alerts when the admin panel is closed.
+                            Receive booking alerts even when
+                            the admin panel is closed,
+                            on supported registered devices.
 
                         </p>
 
                     </div>
 
-                    <span class="notification-coming-soon">
+                    <span id="backgroundPushStatus"
+                          role="status"
+                          aria-live="polite">
 
-                        Testing Pending
+                        Checking Device...
 
                     </span>
 
                 </div>
+
+
+                <div class="notification-info-note">
+
+                    Background push notifications use
+                    Firebase Cloud Messaging and the
+                    Cloudflare notification backend.
+
+                    Register this device below to receive
+                    background booking alerts.
+
+                </div>
+
+
+                <!-- SETTINGS ACTIONS -->
 
                 <div class="notification-actions">
 
@@ -1344,7 +1477,7 @@
                             class="notification-secondary-btn"
                             disabled>
 
-                        🔔 Test Notification
+                        🔔 Test Local Alert
 
                     </button>
 
@@ -1353,7 +1486,7 @@
                             class="notification-danger-btn"
                             disabled>
 
-                        Disable Alerts
+                        Disable Live Alerts
 
                     </button>
 
@@ -1364,10 +1497,23 @@
                    role="status"
                    aria-live="polite"></p>
 
+
+                <div class="notification-warning-note">
+
+                    Disabling live alerts does not stop
+                    background push notifications.
+
+                    Remove this device from Registered Devices
+                    to stop future background push delivery.
+
+                </div>
+
             </div>
 
 
-            <!-- NOTIFICATION HISTORY -->
+            <!-- ========================================
+                 NOTIFICATION HISTORY
+            ========================================= -->
 
             <div class="notification-panel">
 
@@ -1377,7 +1523,12 @@
 
                         <h2>📋 Recent Notifications</h2>
 
-                        <p>Recent farm booking alerts.</p>
+                        <p>
+
+                            Recent notification history
+                            stored on this device.
+
+                        </p>
 
                     </div>
 
@@ -1405,6 +1556,9 @@
 
                 </div>
 
+
+                <!-- NOTIFICATION FILTER -->
+
                 <div class="notification-filter">
 
                     <label for="notificationFilter">
@@ -1413,42 +1567,70 @@
 
                     </label>
 
-                    <select id="notificationFilter" disabled>
+                    <select id="notificationFilter"
+                            disabled>
 
-                        <option value="all">All Notifications</option>
+                        <option value="all">
 
-                        <option value="unread">Unread Only</option>
+                            All Notifications
 
-                        <option value="read">Read Notifications</option>
+                        </option>
+
+                        <option value="unread">
+
+                            Unread Only
+
+                        </option>
+
+                        <option value="read">
+
+                            Read Notifications
+
+                        </option>
 
                     </select>
 
                 </div>
 
+
+                <!-- LOADING STATE -->
+
                 <div id="notificationLoading"
                      class="notification-empty"
-                     role="status"
-                     hidden>
+                     role="status">
 
                     Loading notifications...
 
                 </div>
 
+
+                <!-- EMPTY STATE -->
+
                 <div id="notificationEmpty"
-                     class="notification-empty">
+                     class="notification-empty"
+                     hidden>
 
-                    <div class="notification-empty-icon">🔔</div>
+                    <div class="notification-empty-icon">
 
-                    <h3>Notification Testing Mode</h3>
+                        🔔
+
+                    </div>
+
+                    <h3>No Notifications Found</h3>
 
                     <p>
 
-                        Notification history will be restored
-                        after navigation testing.
+                        New live booking alerts will appear here.
+
+                        You can also generate a local test alert
+                        using Notification Settings.
 
                     </p>
 
                 </div>
+
+
+                <!-- NOTIFICATION LIST -->
 
                 <div id="notificationList"
                      class="notification-list"
@@ -1457,7 +1639,9 @@
             </div>
 
 
-            <!-- REGISTERED DEVICES -->
+            <!-- ========================================
+                 REGISTERED DEVICES
+            ========================================= -->
 
             <div class="notification-panel">
 
@@ -1466,7 +1650,7 @@
                 <p>
 
                     Manage devices authorized to receive
-                    farm push notifications.
+                    farm background push notifications.
 
                 </p>
 
@@ -1475,17 +1659,14 @@
 
                     <div class="notification-empty">
 
-                        <h3>No Registered Devices</h3>
-
-                        <p>
-
-                            Register this device to receive notifications.
-
-                        </p>
+                        <h3>Loading Registered Devices...</h3>
 
                     </div>
 
                 </div>
+
+
+                <!-- DEVICE ACTIONS -->
 
                 <div class="notification-actions">
 
@@ -1503,16 +1684,42 @@
                             class="notification-secondary-btn"
                             disabled>
 
-                        Refresh Devices
+                        🔄 Refresh Devices
 
                     </button>
+
+                </div>
+
+
+                <!-- DEVICE HELP -->
+
+                <div class="notification-info-note">
+
+                    <strong>iPhone and iPad:</strong>
+
+                    For supported background push notifications,
+                    add the admin panel to your Home Screen,
+                    open it from its application icon and
+                    register the device.
+
+                </div>
+
+                <div class="notification-warning-note">
+
+                    Logging out normally removes the current
+                    device registration.
+
+                    Register the device again after logging in
+                    if you want to receive background alerts.
 
                 </div>
 
             </div>
 
 
-            <!-- FIREBASE INFORMATION -->
+            <!-- ========================================
+                 FIREBASE SERVICE INFORMATION
+            ========================================= -->
 
             <div class="notification-panel">
 
@@ -1540,7 +1747,7 @@
 
                         <strong>FCM API:</strong>
 
-                        Enabled
+                        HTTP V1
 
                     </p>
 
@@ -1554,11 +1761,27 @@
 
                     <p>
 
+                        <strong>Notification Backend:</strong>
+
+                        Cloudflare Workers
+
+                    </p>
+
+                    <p>
+
+                        <strong>Worker Version:</strong>
+
+                        2.0.0
+
+                    </p>
+
+                    <p>
+
                         <strong>Notification Mode:</strong>
 
                         <span id="notificationMode">
 
-                            Diagnostic Mode
+                            Initializing...
 
                         </span>
 
@@ -1581,6 +1804,10 @@
             </div>
 
 
+            <!-- ========================================
+                 NOTIFICATION SECURITY
+            ========================================= -->
+
             <div class="notification-security-note">
 
                 <h3>🔒 Notification Security</h3>
@@ -1590,8 +1817,18 @@
                     Farm notifications are intended
                     for authorized administrators only.
 
-                    Never include private customer
-                    information in public notifications.
+                    Customer names, mobile numbers,
+                    addresses and private tracking codes
+                    must not be included in public
+                    push notifications.
+
+                </p>
+
+                <p>
+
+                    Notification history on this page
+                    is device-local and is separate from
+                    backend delivery logs.
 
                 </p>
 
@@ -1602,7 +1839,9 @@
     </main>
 
 
-    <!-- FOOTER -->
+    <!-- ========================================
+         FOOTER
+    ========================================= -->
 
     <footer class="footer">
 
@@ -1634,11 +1873,14 @@
 
         <p class="admin-version">
 
-            Admin Panel Version 2.3.1
+            Admin Panel Version 2.4.0
 
         </p>
 
     </footer>
+
+
+    <!-- NOTIFICATION TOAST CONTAINER -->
 
     <div id="notificationToastContainer"
          class="notification-toast-container"
@@ -1764,7 +2006,9 @@
     function reportSystemError(message) {
 
         const box = document.getElementById(
+
             "systemDiagnostic"
+
         );
 
         if (!box) return;
@@ -1774,6 +2018,20 @@
         box.hidden = false;
 
     }
+
+
+    // Prevent the login form from submitting
+    // normally if the JavaScript module fails.
+
+    document.getElementById("loginForm")
+        ?.addEventListener("submit", event => {
+
+            event.preventDefault();
+
+        });
+
+
+    // Report unexpected runtime errors.
 
     window.addEventListener("error", event => {
 
@@ -1791,8 +2049,13 @@
 
     });
 
+
+    // Report unexpected promise failures.
+
     window.addEventListener(
+
         "unhandledrejection",
+
         event => {
 
             console.error(event.reason);
@@ -1804,13 +2067,15 @@
             );
 
         }
+
     );
 
 </script>
 
 
 <!-- ========================================
-     ADMIN MODULE INITIALIZATION
+     CORE ADMIN MODULE
+     KEEP EXISTING WORKING VERSION
 ========================================= -->
 
 <script type="module">
@@ -1824,7 +2089,9 @@
         console.error(error);
 
         reportSystemError(
+
             "Unable to load admin management module."
+
         );
 
     }
@@ -1832,20 +2099,28 @@
 </script>
 
 
-<!-- ONLINE BOOKING REQUEST MANAGEMENT -->
+<!-- ========================================
+     ONLINE BOOKING REQUEST MANAGEMENT
+========================================= -->
 
 <script type="module">
 
     try {
 
-        await import("./booking-requests.js?v=1.2.0");
+        await import(
+
+            "./booking-requests.js?v=1.2.0"
+
+        );
 
     } catch (error) {
 
         console.error(error);
 
         reportSystemError(
+
             "Unable to load online booking requests."
+
         );
 
     }
@@ -1853,11 +2128,17 @@
 </script>
 
 
-<!-- ADMIN DEVICE MANAGEMENT -->
+<!-- ========================================
+     ADMIN DEVICE MANAGEMENT
+     VERSION 1.2.0
+========================================= -->
 
 <script type="module">
 
     try {
+
+        // Keep the same module URL used
+        // by the admin logout integration.
 
         await import("./admin-devices.js");
 
@@ -1866,7 +2147,9 @@
         console.error(error);
 
         reportSystemError(
+
             "Unable to load notification device management."
+
         );
 
     }
@@ -1874,20 +2157,80 @@
 </script>
 
 
-<!--
+<!-- ========================================
      LIVE NOTIFICATION MODULE
-     TEMPORARILY DISABLED FOR NAVIGATION TEST
+     VERSION 1.2.0
+     PRODUCTION ENABLED
+========================================= -->
 
-<script type="module"
-        src="./admin-notifications.js?v=1.2.0">
+<script type="module">
+
+    try {
+
+        await import(
+
+            "./admin-notifications.js?v=1.2.0"
+
+        );
+
+    } catch (error) {
+
+        console.error(error);
+
+        const status = document.getElementById(
+
+            "notificationConnectionStatus"
+
+        );
+
+        if (status) {
+
+            status.textContent =
+
+                "Notification Module Unavailable";
+
+        }
+
+        const message = document.getElementById(
+
+            "notificationSettingsMessage"
+
+        );
+
+        if (message) {
+
+            message.textContent =
+
+                "Unable to initialize live notifications. Existing background push registration is unchanged.";
+
+            message.className =
+
+                "notification-message error";
+
+        }
+
+        const loading = document.getElementById(
+
+            "notificationLoading"
+
+        );
+
+        if (loading) {
+
+            loading.hidden = true;
+
+        }
+
+    }
+
 </script>
-
--->
 
 
 <!-- ========================================
      END OF ADMIN.HTML
-     VERSION 2.3.1
+     VERSION 2.4.0
+     PHASE 10 - STEP 7F.11C
+     SIROHI GOAT FARM & BREEDING SETUP
 ========================================= -->
 
 </body>
