@@ -1,8 +1,8 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // BUSINESS ANALYTICS ENGINE
-// VERSION 1.0.0
-// PHASE 11 - STEP 11.5
+// VERSION 1.1.0
+// PHASE 11 - STEP 11.7B
 // FILE: analytics.js
 // ========================================
 
@@ -10,7 +10,6 @@ import {
     auth,
     db,
     ADMIN_UID,
-    FARM_CONFIG,
     ANALYTICS_CONFIG,
     ANALYTICS_COLLECTIONS,
     GOAT_STATUS,
@@ -41,7 +40,7 @@ import {
 
 
 // ========================================
-// GLOBAL CONFIGURATION
+// INITIAL CONFIGURATION
 // ========================================
 
 validateAnalyticsConfig();
@@ -53,6 +52,18 @@ const TIMEZONE = "Asia/Kolkata";
 const IST_OFFSET = 330 * 60 * 1000;
 
 const DAY_MS = 86400000;
+
+const CURRENCY = new Intl.NumberFormat(
+
+    "en-IN",
+
+    {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 2
+    }
+
+);
 
 
 // ========================================
@@ -75,11 +86,15 @@ let renderTimer = null;
 
 let connectionTimer = null;
 
+let reconnectTimer = null;
+
+let reconnectAttempts = 0;
+
 let sessionVersion = 0;
 
-let activePage = "overviewPage";
-
 let currentReport = null;
+
+let activePage = "overviewPage";
 
 let ready = {
 
@@ -103,7 +118,7 @@ let dateRange = {
 
 
 // ========================================
-// ADMIN SECURITY
+// SECURITY
 // ========================================
 
 function isAdmin() {
@@ -117,10 +132,20 @@ function requireAdmin() {
     if (!isAdmin()) {
 
         throw new Error(
-            "Unauthorized access."
+
+            "Unauthorized admin access."
+
         );
 
     }
+
+}
+
+function validSession(version) {
+
+    return isAdmin()
+
+        && version === sessionVersion;
 
 }
 
@@ -134,14 +159,6 @@ function allLoaded() {
 
 }
 
-function validSession(version) {
-
-    return isAdmin()
-
-        && sessionVersion === version;
-
-}
-
 function requireReport() {
 
     requireAdmin();
@@ -149,7 +166,9 @@ function requireReport() {
     if (!allLoaded() || !currentReport) {
 
         throw new Error(
-            "Business reports are not ready."
+
+            "Live reports are not ready."
+
         );
 
     }
@@ -158,7 +177,7 @@ function requireReport() {
 
 
 // ========================================
-// SAFE DOM HELPERS
+// DOM HELPERS
 // ========================================
 
 function setText(id, value) {
@@ -209,13 +228,7 @@ function on(id, event, handler) {
 
 }
 
-function showMessage(
-
-    message,
-
-    type = "success"
-
-) {
+function showMessage(message, type = "success") {
 
     const element = $("analyticsMessage");
 
@@ -227,32 +240,17 @@ function showMessage(
 
 }
 
+function setConnectionStatus(message, type = "") {
 
-// ========================================
-// SAFE HTML
-// ========================================
+    const element = $("connectionStatus");
 
-function escapeHTML(value) {
+    if (!element) return;
 
-    return String(value ?? "").replace(
+    element.textContent = message;
 
-        /[&<>"']/g,
+    element.className =
 
-        char => ({
-
-            "&": "&amp;",
-
-            "<": "&lt;",
-
-            ">": "&gt;",
-
-            '"': "&quot;",
-
-            "'": "&#39;"
-
-        })[char]
-
-    );
+        `connection-status ${type}`;
 
 }
 
@@ -287,55 +285,37 @@ function validAmount(value) {
 
 function toPaise(value) {
 
-    if (!validAmount(value)) {
+    return validAmount(value)
 
-        return null;
+        ? Math.round(value * 100)
 
-    }
-
-    return Math.round(value * 100);
+        : null;
 
 }
 
 function toRupees(value) {
 
-    return value / 100;
+    return value === null
+
+        ? null
+
+        : value / 100;
 
 }
 
 function money(value) {
 
-    if (!Number.isFinite(value)) {
+    return Number.isFinite(value)
 
-        return "Unavailable";
+        ? CURRENCY.format(value)
 
-    }
-
-    return new Intl.NumberFormat(
-
-        "en-IN",
-
-        {
-
-            style: "currency",
-
-            currency: "INR",
-
-            maximumFractionDigits: 2
-
-        }
-
-    ).format(value);
+        : "Unavailable";
 
 }
 
-function formatNumber(value) {
+function moneyPaise(value) {
 
-    return new Intl.NumberFormat(
-
-        "en-IN"
-
-    ).format(value);
+    return money(toRupees(value));
 
 }
 
@@ -343,7 +323,23 @@ function sum(values) {
 
     return values.reduce(
 
-        (total, value) => total + value,
+        (total, value) => {
+
+            const result = total + value;
+
+            if (!Number.isSafeInteger(result)) {
+
+                throw new Error(
+
+                    "Financial total exceeds safe calculation limits."
+
+                );
+
+            }
+
+            return result;
+
+        },
 
         0
 
@@ -363,7 +359,7 @@ function isActiveBooking(booking) {
 
 
 // ========================================
-// BOOKING FINANCIAL VALIDATION
+// BOOKING AMOUNT VALIDATION
 // ========================================
 
 function getBookingAmounts(booking) {
@@ -432,7 +428,23 @@ function getBookingAmounts(booking) {
 
         balance,
 
-        paymentStatus
+        paymentStatus,
+
+        legacyPayment:
+
+            booking.totalReceived == null,
+
+        storedBalanceMismatch:
+
+            booking.balanceAmount != null
+
+            && toPaise(booking.balanceAmount) !== balance,
+
+        storedStatusMismatch:
+
+            booking.paymentStatus != null
+
+            && booking.paymentStatus !== paymentStatus
 
     };
 
@@ -440,7 +452,7 @@ function getBookingAmounts(booking) {
 
 
 // ========================================
-// DATE CONVERSION
+// DATE HELPERS
 // ========================================
 
 function parseDate(value) {
@@ -449,43 +461,31 @@ function parseDate(value) {
 
         if (!value) return null;
 
+        let date;
+
         if (typeof value.toDate === "function") {
 
-            const date = value.toDate();
+            date = value.toDate();
 
-            return Number.isFinite(date.getTime())
+        } else if (value instanceof Date) {
 
-                ? date
+            date = value;
 
-                : null;
-
-        }
-
-        if (
-
-            !(value instanceof Date)
-
-            && typeof value !== "string"
-
-        ) {
-
-            return null;
-
-        }
-
-        if (
+        } else if (
 
             typeof value === "string"
 
-            && !/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+            && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)
 
         ) {
+
+            date = new Date(value);
+
+        } else {
 
             return null;
 
         }
-
-        const date = new Date(value);
 
         return Number.isFinite(date.getTime())
 
@@ -505,7 +505,7 @@ function formatDate(value) {
 
     const date = parseDate(value);
 
-    if (!date) return "Date unavailable";
+    if (!date) return "Not Recorded";
 
     return date.toLocaleString(
 
@@ -527,7 +527,7 @@ function formatDateTime(value) {
 
     const date = parseDate(value);
 
-    if (!date) return "Unavailable";
+    if (!date) return "Not Recorded";
 
     return date.toLocaleString(
 
@@ -546,11 +546,6 @@ function formatDateTime(value) {
     );
 
 }
-
-
-// ========================================
-// INDIAN DATE HELPERS
-// ========================================
 
 function indiaDateKey(date = new Date()) {
 
@@ -604,7 +599,7 @@ function shiftDateKey(key, days) {
 
     if (timestamp === null) {
 
-        throw new Error("Invalid date.");
+        throw new Error("Invalid report date.");
 
     }
 
@@ -628,24 +623,22 @@ function monthStart(year, month) {
 
 
 // ========================================
-// REPORT DATE FILTERING
+// REPORTING PERIOD
 // ========================================
+
+function isFiltered() {
+
+    return dateRange.start !== null
+
+        || dateRange.end !== null;
+
+}
 
 function inDateRange(value) {
 
+    if (!isFiltered()) return true;
+
     const date = parseDate(value);
-
-    if (
-
-        dateRange.start === null
-
-        && dateRange.end === null
-
-    ) {
-
-        return true;
-
-    }
 
     if (!date) return false;
 
@@ -667,21 +660,12 @@ function inDateRange(value) {
 
 }
 
-function getSaleDate(booking) {
-
-    // Only use a dedicated completion timestamp.
-    // Do not invent historical sale dates.
-
-    return parseDate(booking.completedAt);
-
-}
-
 
 // ========================================
-// DATE PRESETS
+// AUTOMATIC DATE PRESETS
 // ========================================
 
-function updateDatePreset() {
+function updateDatePreset(autoApply = false) {
 
     const preset = $("datePreset")?.value
 
@@ -707,21 +691,17 @@ function updateDatePreset() {
 
         case "week": {
 
-            const utcDay = new Date(
+            const weekday = new Date(
 
                 today + "T00:00:00Z"
 
             ).getUTCDay();
 
-            const daysSinceMonday =
-
-                (utcDay + 6) % 7;
-
             start = shiftDateKey(
 
                 today,
 
-                -daysSinceMonday
+                -((weekday + 6) % 7)
 
             );
 
@@ -737,13 +717,7 @@ function updateDatePreset() {
 
         case "last-month":
 
-            start = monthStart(
-
-                year,
-
-                month - 1
-
-            );
+            start = monthStart(year, month - 1);
 
             end = shiftDateKey(
 
@@ -766,6 +740,12 @@ function updateDatePreset() {
             setDisabled("startDate", false);
 
             setDisabled("endDate", false);
+
+            showMessage(
+
+                "Select your start and end dates, then press Apply Filter."
+
+            );
 
             return;
 
@@ -793,11 +773,17 @@ function updateDatePreset() {
 
     setDisabled("endDate", true);
 
+    if (autoApply) {
+
+        applyDateFilter();
+
+    }
+
 }
 
 
 // ========================================
-// APPLY DATE FILTER
+// APPLY REPORTING PERIOD
 // ========================================
 
 function applyDateFilter() {
@@ -824,13 +810,9 @@ function applyDateFilter() {
 
         } else {
 
-            const startKey =
+            const startKey = $("startDate")?.value;
 
-                $("startDate")?.value;
-
-            const endKey =
-
-                $("endDate")?.value;
+            const endKey = $("endDate")?.value;
 
             const start = dateKeyToUTC(startKey);
 
@@ -848,7 +830,7 @@ function applyDateFilter() {
 
                 throw new Error(
 
-                    "Select a valid start and end date."
+                    "Select a valid reporting period."
 
                 );
 
@@ -874,6 +856,8 @@ function applyDateFilter() {
 
         );
 
+        showMessage("");
+
         renderAnalytics();
 
     } catch (error) {
@@ -886,7 +870,7 @@ function applyDateFilter() {
 
 
 // ========================================
-// NORMALIZE CUSTOMER MOBILE
+// CUSTOMER MOBILE NORMALIZATION
 // ========================================
 
 function normalizePhone(value) {
@@ -932,45 +916,39 @@ function normalizePhone(value) {
 // PAYMENT HISTORY ANALYSIS
 // ========================================
 
-function analyzePaymentHistory(
+function analyzePaymentHistory(booking, amounts) {
 
-    booking,
+    const entries = Array.isArray(booking.payments)
 
-    amounts
+        ? booking.payments
 
-) {
-
-    const entries = Array.isArray(
-
-        booking.payments
-
-    ) ? booking.payments : [];
+        : [];
 
     let datedTotal = 0;
 
+    let undatedEntries = 0;
+
     let periodTotal = 0;
 
-    let missingDates = 0;
+    let invalidEntries = 0;
 
     for (const payment of entries) {
 
-        const amount = toPaise(
+        const amount = toPaise(payment?.amount);
 
-            payment?.amount
+        if (amount === null) {
 
-        );
+            invalidEntries++;
 
-        if (amount === null) continue;
+            continue;
 
-        const date = parseDate(
+        }
 
-            payment?.date
-
-        );
+        const date = parseDate(payment?.date);
 
         if (!date) {
 
-            missingDates += amount;
+            undatedEntries += amount;
 
             continue;
 
@@ -986,38 +964,43 @@ function analyzePaymentHistory(
 
     }
 
-    // Do not trust an inconsistent transaction
-    // history for date-specific reports.
-
     const inconsistent =
 
-        datedTotal + missingDates
+        datedTotal + undatedEntries > amounts.received
 
-        > amounts.received;
+        || invalidEntries > 0;
 
-    const undatedAmount = Math.max(
+    const undatedAmount = inconsistent
 
-        0,
+        ? 0
 
-        amounts.received - datedTotal
+        : Math.max(
 
-    );
+            0,
 
-    const filtered = dateRange.start !== null
+            amounts.received - datedTotal
 
-        || dateRange.end !== null;
+        );
 
     return {
 
-        received: filtered
+        received: isFiltered()
 
-            ? inconsistent ? 0 : periodTotal
+            ? inconsistent
+
+                ? 0
+
+                : periodTotal
 
             : amounts.received,
 
+        allTimeReceived: amounts.received,
+
         undatedAmount,
 
-        inconsistent
+        inconsistent,
+
+        invalidEntries
 
     };
 
@@ -1025,7 +1008,7 @@ function analyzePaymentHistory(
 
 
 // ========================================
-// BUILD CUSTOMER REPORT
+// CUSTOMER REPORT
 // ========================================
 
 function buildCustomers(records) {
@@ -1036,9 +1019,7 @@ function buildCustomers(records) {
 
         if (
 
-            booking.status ===
-
-            BOOKING_STATUS.CANCELLED
+            booking.status === BOOKING_STATUS.CANCELLED
 
         ) continue;
 
@@ -1056,9 +1037,13 @@ function buildCustomers(records) {
 
             customers.set(key, {
 
-                name: booking.customerName
+                name: String(
 
-                    || "Unknown Customer",
+                    booking.customerName
+
+                    || "Unknown Customer"
+
+                ),
 
                 phone: phone || "Unavailable",
 
@@ -1076,19 +1061,23 @@ function buildCustomers(records) {
 
         customer.bookings++;
 
-        if (booking.amounts) {
+        if (!booking.amounts) continue;
 
-            customer.received +=
+        customer.received +=
 
-                booking.paymentHistory.received;
+            booking.paymentHistory.received;
 
-            if (isActiveBooking(booking)) {
+        if (
 
-                customer.outstanding +=
+            isActiveBooking(booking)
 
-                    booking.amounts.balance;
+            || booking.status === BOOKING_STATUS.COMPLETED
 
-            }
+        ) {
+
+            customer.outstanding +=
+
+                booking.amounts.balance;
 
         }
 
@@ -1108,18 +1097,14 @@ function buildCustomers(records) {
 
 
 // ========================================
-// BUILD ANALYTICS REPORT
+// BUILD BUSINESS REPORT
 // ========================================
 
 function buildReport() {
 
     const records = bookings.map(booking => {
 
-        const amounts = getBookingAmounts(
-
-            booking
-
-        );
+        const amounts = getBookingAmounts(booking);
 
         return {
 
@@ -1127,7 +1112,11 @@ function buildReport() {
 
             amounts,
 
-            saleDate: getSaleDate(booking),
+            saleDate: parseDate(booking.completedAt),
+
+            cancellationDate:
+
+                parseDate(booking.cancelledAt),
 
             paymentHistory: amounts
 
@@ -1145,15 +1134,15 @@ function buildReport() {
 
     });
 
-    const invalidRecords = records.filter(
+    const validRecords = records.filter(
 
-        booking => !booking.amounts
+        booking => booking.amounts !== null
 
     );
 
-    const validRecords = records.filter(
+    const invalidRecords = records.filter(
 
-        booking => booking.amounts
+        booking => booking.amounts === null
 
     );
 
@@ -1171,9 +1160,21 @@ function buildReport() {
 
     );
 
-    const filteredBookings = records.filter(
+    const allCancelled = validRecords.filter(
 
-        booking => inDateRange(booking.createdAt)
+        booking =>
+
+            booking.status === BOOKING_STATUS.CANCELLED
+
+    );
+
+    const cancelled = records.filter(
+
+        booking =>
+
+            booking.status === BOOKING_STATUS.CANCELLED
+
+            && inDateRange(booking.cancellationDate)
 
     );
 
@@ -1183,19 +1184,19 @@ function buildReport() {
 
     );
 
-    const cancelled = filteredBookings.filter(
+    const outstandingRecords = validRecords.filter(
 
         booking =>
 
-            booking.status === BOOKING_STATUS.CANCELLED
+            isActiveBooking(booking)
+
+            || booking.status === BOOKING_STATUS.COMPLETED
 
     );
 
-    const allCancelled = validRecords.filter(
+    const filteredBookings = records.filter(
 
-        booking =>
-
-            booking.status === BOOKING_STATUS.CANCELLED
+        booking => inDateRange(booking.createdAt)
 
     );
 
@@ -1261,7 +1262,7 @@ function buildReport() {
 
     const outstanding = sum(
 
-        activeBookings.map(
+        outstandingRecords.map(
 
             booking => booking.amounts.balance
 
@@ -1299,12 +1300,6 @@ function buildReport() {
 
     );
 
-    const customers = buildCustomers(
-
-        records
-
-    );
-
     return {
 
         records,
@@ -1317,7 +1312,7 @@ function buildReport() {
 
         activeBookings,
 
-        customers,
+        customers: buildCustomers(records),
 
         salesValue,
 
@@ -1341,7 +1336,7 @@ function buildReport() {
 
             )
 
-            : 0,
+            : null,
 
         conversionRate: filteredRequests.length
 
@@ -1351,7 +1346,7 @@ function buildReport() {
 
                 * 100
 
-            : 0,
+            : null,
 
         cancelledCount: cancelled.length,
 
@@ -1389,6 +1384,28 @@ function buildReport() {
 
             ).length,
 
+            missingCancellationDates: records.filter(
+
+                booking =>
+
+                    booking.status === BOOKING_STATUS.CANCELLED
+
+                    && !booking.cancellationDate
+
+            ).length,
+
+            completedWithBalance: completed.filter(
+
+                booking => booking.amounts.balance > 0
+
+            ).length,
+
+            inconsistentPayments: paymentRecords.filter(
+
+                booking => booking.paymentHistory.inconsistent
+
+            ).length,
+
             undatedPayments: sum(
 
                 paymentRecords.map(
@@ -1401,11 +1418,19 @@ function buildReport() {
 
             ),
 
-            inconsistentPayments: paymentRecords.filter(
+            legacyPayments: validRecords.filter(
+
+                booking => booking.amounts.legacyPayment
+
+            ).length,
+
+            storedPaymentMismatch: validRecords.filter(
 
                 booking =>
 
-                    booking.paymentHistory.inconsistent
+                    booking.amounts.storedBalanceMismatch
+
+                    || booking.amounts.storedStatusMismatch
 
             ).length,
 
@@ -1423,7 +1448,7 @@ function buildReport() {
 
 
 // ========================================
-// RENDER OVERVIEW
+// OVERVIEW RENDERING
 // ========================================
 
 function renderOverview(report) {
@@ -1432,7 +1457,7 @@ function renderOverview(report) {
 
         "totalSalesValue",
 
-        money(toRupees(report.salesValue))
+        moneyPaise(report.salesValue)
 
     );
 
@@ -1440,7 +1465,7 @@ function renderOverview(report) {
 
         "totalPaymentsReceived",
 
-        money(toRupees(report.received))
+        moneyPaise(report.received)
 
     );
 
@@ -1448,7 +1473,7 @@ function renderOverview(report) {
 
         "totalOutstanding",
 
-        money(toRupees(report.outstanding))
+        moneyPaise(report.outstanding)
 
     );
 
@@ -1456,23 +1481,17 @@ function renderOverview(report) {
 
         "availableStockValue",
 
-        money(toRupees(report.stockValue))
+        moneyPaise(report.stockValue)
 
     );
 
-    setText(
-
-        "totalGoatsSold",
-
-        formatNumber(report.salesCount)
-
-    );
+    setText("totalGoatsSold", report.salesCount);
 
     setText(
 
         "averageSellingPrice",
 
-        money(toRupees(report.averageSale))
+        moneyPaise(report.averageSale)
 
     );
 
@@ -1480,7 +1499,11 @@ function renderOverview(report) {
 
         "conversionRate",
 
-        report.conversionRate.toFixed(1) + "%"
+        report.conversionRate === null
+
+            ? "N/A"
+
+            : report.conversionRate.toFixed(1) + "%"
 
     );
 
@@ -1488,7 +1511,7 @@ function renderOverview(report) {
 
         "cancelledBookings",
 
-        formatNumber(report.cancelledCount)
+        report.cancelledCount
 
     );
 
@@ -1499,15 +1522,7 @@ function renderOverview(report) {
 // SAFE TABLE RENDERING
 // ========================================
 
-function renderTable(
-
-    id,
-
-    rows,
-
-    columns
-
-) {
+function renderTable(id, rows, columns) {
 
     const body = $(id);
 
@@ -1537,9 +1552,11 @@ function renderTable(
 
             const cell = row.insertCell();
 
-            cell.textContent =
+            cell.textContent = String(
 
-                String(value ?? "—");
+                value ?? "—"
+
+            );
 
         }
 
@@ -1549,7 +1566,7 @@ function renderTable(
 
 
 // ========================================
-// RENDER SALES REPORT
+// SALES REPORT
 // ========================================
 
 function renderSales(report) {
@@ -1558,7 +1575,7 @@ function renderSales(report) {
 
         "salesReportTotal",
 
-        money(toRupees(report.salesValue))
+        moneyPaise(report.salesValue)
 
     );
 
@@ -1574,7 +1591,7 @@ function renderSales(report) {
 
         "salesReportAverage",
 
-        money(toRupees(report.averageSale))
+        moneyPaise(report.averageSale)
 
     );
 
@@ -1592,9 +1609,9 @@ function renderSales(report) {
 
             booking.customerName,
 
-            money(toRupees(booking.amounts.price)),
+            moneyPaise(booking.amounts.price),
 
-            money(toRupees(booking.amounts.received))
+            moneyPaise(booking.amounts.received)
 
         ]),
 
@@ -1606,7 +1623,7 @@ function renderSales(report) {
 
 
 // ========================================
-// RENDER PAYMENT REPORT
+// PAYMENT REPORT
 // ========================================
 
 function renderPayments(report) {
@@ -1615,7 +1632,7 @@ function renderPayments(report) {
 
         "paymentReportReceived",
 
-        money(toRupees(report.received))
+        moneyPaise(report.received)
 
     );
 
@@ -1623,7 +1640,7 @@ function renderPayments(report) {
 
         "paymentReportAdvance",
 
-        money(toRupees(report.advance))
+        moneyPaise(report.advance)
 
     );
 
@@ -1631,7 +1648,7 @@ function renderPayments(report) {
 
         "paymentReportBalance",
 
-        money(toRupees(report.outstanding))
+        moneyPaise(report.outstanding)
 
     );
 
@@ -1639,7 +1656,7 @@ function renderPayments(report) {
 
         "cancelledPaymentAmount",
 
-        money(toRupees(report.cancelledPayments))
+        moneyPaise(report.cancelledPayments)
 
     );
 
@@ -1655,11 +1672,11 @@ function renderPayments(report) {
 
             booking.goatName,
 
-            money(toRupees(booking.amounts.price)),
+            moneyPaise(booking.amounts.price),
 
-            money(toRupees(booking.amounts.received)),
+            moneyPaise(booking.amounts.received),
 
-            money(toRupees(booking.amounts.balance)),
+            moneyPaise(booking.amounts.balance),
 
             booking.amounts.paymentStatus
 
@@ -1673,7 +1690,7 @@ function renderPayments(report) {
 
 
 // ========================================
-// RENDER INVENTORY
+// INVENTORY REPORT
 // ========================================
 
 function renderInventory(report) {
@@ -1726,7 +1743,7 @@ function renderInventory(report) {
 
 
 // ========================================
-// FILTER CUSTOMER ACCOUNTS
+// CUSTOMER FILTER
 // ========================================
 
 function getFilteredCustomers(report) {
@@ -1751,7 +1768,7 @@ function getFilteredCustomers(report) {
 
 
 // ========================================
-// RENDER CUSTOMER REPORT
+// CUSTOMER REPORT
 // ========================================
 
 function renderCustomers(report) {
@@ -1780,7 +1797,7 @@ function renderCustomers(report) {
 
         "customerOutstanding",
 
-        money(toRupees(report.outstanding))
+        moneyPaise(report.outstanding)
 
     );
 
@@ -1796,9 +1813,9 @@ function renderCustomers(report) {
 
             customer.bookings,
 
-            money(toRupees(customer.received)),
+            moneyPaise(customer.received),
 
-            money(toRupees(customer.outstanding))
+            moneyPaise(customer.outstanding)
 
         ]),
 
@@ -1815,31 +1832,49 @@ function renderCustomers(report) {
 
 function updateReportScope() {
 
+    const periodLabel = isFiltered()
+
+        ? "Selected Period"
+
+        : "All Time";
+
     const labels = {
+
+        totalSalesValue:
+
+            "Completed Sales — " + periodLabel,
+
+        totalPaymentsReceived:
+
+            "Payments Received — " + periodLabel,
 
         totalOutstanding:
 
             "Outstanding Payments — Current",
 
-        paymentReportBalance:
+        paymentReportReceived:
 
-            "Outstanding Balance — Current",
+            "Total Received — " + periodLabel,
 
         paymentReportAdvance:
 
             "Recorded Advances — All Time",
 
+        paymentReportBalance:
+
+            "Outstanding Balance — Current",
+
         cancelledPaymentAmount:
 
             "Cancelled Payments — All Time",
 
-        customerOutstanding:
-
-            "Outstanding Payments — Current",
-
         totalCustomers:
 
-            "Unique Customers — All Time"
+            "Unique Customers — All Time",
+
+        customerOutstanding:
+
+            "Outstanding Payments — Current"
 
     };
 
@@ -1859,17 +1894,59 @@ function updateReportScope() {
 
     }
 
-    const paymentTitle = $("paymentsTableBody")
+    const paymentHeading = $("paymentsTableBody")
 
         ?.closest(".report-panel")
 
         ?.querySelector("h2");
 
-    if (paymentTitle) {
+    if (paymentHeading) {
 
-        paymentTitle.textContent =
+        paymentHeading.textContent =
 
-            "Current Customer Payment Records";
+            "Customer Payment Records — Current Balances";
+
+    }
+
+    const customerHeading = $("customersTableBody")
+
+        ?.closest(".report-panel")
+
+        ?.querySelector("h2");
+
+    if (customerHeading) {
+
+        customerHeading.textContent =
+
+            "Customer Accounts — Receipts: " + periodLabel;
+
+    }
+
+    const paymentChartHeading = $(CHART_IDS.PAYMENT_STATUS)
+
+        ?.closest(".chart-card")
+
+        ?.querySelector("h2");
+
+    if (paymentChartHeading) {
+
+        paymentChartHeading.textContent =
+
+            "Payment Status — Current";
+
+    }
+
+    const bookingChartHeading = $(CHART_IDS.BOOKING_STATUS)
+
+        ?.closest(".chart-card")
+
+        ?.querySelector("h2");
+
+    if (bookingChartHeading) {
+
+        bookingChartHeading.textContent =
+
+            "Current Status of Bookings Created in Period";
 
     }
 
@@ -1877,8 +1954,122 @@ function updateReportScope() {
 
 
 // ========================================
-// DATA QUALITY WARNINGS
+// FINANCIAL DATA QUALITY
 // ========================================
+
+function getQualityNotes(report) {
+
+    const quality = report.quality;
+
+    const notes = [
+
+        "Inventory and outstanding balances represent current records.",
+
+        "Recorded advances and customer counts cover all time.",
+
+        "Filtered payment totals use recorded payment timestamps.",
+
+        "The payment table displays cumulative payments and current balances.",
+
+        "Cancelled booking payments are reported separately and require refund reconciliation.",
+
+        "Net profit is not available without verified farm expenses."
+
+    ];
+
+    if (quality.missingSaleDates) {
+
+        notes.push(
+
+            `${quality.missingSaleDates} completed bookings lack reliable completion dates. Their sales are included in all-time totals but excluded from date-filtered reports and monthly charts.`
+
+        );
+
+    }
+
+    if (quality.missingCancellationDates) {
+
+        notes.push(
+
+            `${quality.missingCancellationDates} cancelled bookings lack cancellation dates and cannot be assigned to a reporting period.`
+
+        );
+
+    }
+
+    if (quality.undatedPayments > 0) {
+
+        notes.push(
+
+            `${moneyPaise(quality.undatedPayments)} in recorded payments has no reliable transaction date.`
+
+        );
+
+    }
+
+    if (quality.completedWithBalance) {
+
+        notes.push(
+
+            `${quality.completedWithBalance} completed bookings contain unpaid balances. Review these records.`
+
+        );
+
+    }
+
+    if (quality.invalidRecords) {
+
+        notes.push(
+
+            `${quality.invalidRecords} bookings contain invalid financial amounts and are excluded from monetary calculations.`
+
+        );
+
+    }
+
+    if (quality.inconsistentPayments) {
+
+        notes.push(
+
+            `${quality.inconsistentPayments} bookings contain inconsistent payment histories and are excluded from date-specific receipt calculations.`
+
+        );
+
+    }
+
+    if (quality.storedPaymentMismatch) {
+
+        notes.push(
+
+            `${quality.storedPaymentMismatch} bookings contain stored payment status or balance mismatches. Reports use recalculated balances.`
+
+        );
+
+    }
+
+    if (quality.legacyPayments) {
+
+        notes.push(
+
+            `${quality.legacyPayments} legacy bookings use advance amounts as recorded receipts.`
+
+        );
+
+    }
+
+    if (quality.invalidInventoryPrices) {
+
+        notes.push(
+
+            `${quality.invalidInventoryPrices} available goats have invalid prices and are excluded from inventory valuation.`
+
+        );
+
+    }
+
+    return notes;
+
+}
 
 function renderDataQuality(report) {
 
@@ -1900,73 +2091,11 @@ function renderDataQuality(report) {
 
     const title = document.createElement("h3");
 
-    title.textContent = "Reporting Notes";
+    title.textContent = "Financial Reporting Notes";
 
     panel.appendChild(title);
 
-    const notes = [
-
-        "Inventory and outstanding balances are current figures.",
-
-        "Customer counts and recorded advances cover all time.",
-
-        "Payment totals use recorded payment dates when a date filter is active.",
-
-        "Cancelled booking receipts are shown separately and are not net of refunds."
-
-    ];
-
-    if (report.quality.missingSaleDates) {
-
-        notes.push(
-
-            `${report.quality.missingSaleDates} completed bookings lack a reliable completion date. They are included in all-time sales but excluded from date-specific sales and monthly charts.`
-
-        );
-
-    }
-
-    if (report.quality.undatedPayments > 0) {
-
-        notes.push(
-
-            `${money(toRupees(report.quality.undatedPayments))} in recorded payments lacks reliable payment dates.`
-
-        );
-
-    }
-
-    if (report.quality.invalidRecords) {
-
-        notes.push(
-
-            `${report.quality.invalidRecords} bookings contain invalid financial records and are excluded from monetary calculations.`
-
-        );
-
-    }
-
-    if (report.quality.inconsistentPayments) {
-
-        notes.push(
-
-            `${report.quality.inconsistentPayments} bookings have inconsistent payment histories. Their transaction histories are excluded from date-specific receipts.`
-
-        );
-
-    }
-
-    if (report.quality.invalidInventoryPrices) {
-
-        notes.push(
-
-            `${report.quality.invalidInventoryPrices} available goats have invalid prices and are excluded from stock valuation.`
-
-        );
-
-    }
-
-    for (const note of notes) {
+    for (const note of getQualityNotes(report)) {
 
         const paragraph = document.createElement("p");
 
@@ -1982,7 +2111,7 @@ function renderDataQuality(report) {
 
 
 // ========================================
-// LOAD CHART.JS
+// CHART.JS LIBRARY
 // ========================================
 
 function loadChartLibrary() {
@@ -2045,7 +2174,7 @@ function loadChartLibrary() {
 
             reject(
 
-                new Error("Unable to load chart library.")
+                new Error("Unable to load charts.")
 
             );
 
@@ -2067,12 +2196,12 @@ function loadChartLibrary() {
 
 
 // ========================================
-// DESTROY EXISTING CHARTS
+// DESTROY CHARTS
 // ========================================
 
 function destroyCharts() {
 
-    Object.values(charts).forEach(chart => {
+    for (const chart of Object.values(charts)) {
 
         try {
 
@@ -2080,11 +2209,11 @@ function destroyCharts() {
 
         } catch {
 
-            // Optional chart cleanup.
+            // Chart cleanup.
 
         }
 
-    });
+    }
 
     charts = {};
 
@@ -2121,11 +2250,9 @@ function buildMonthlySales(report) {
 
         );
 
-        const monthKey = date.toISOString().slice(0, 7);
-
         months.push({
 
-            key: monthKey,
+            key: date.toISOString().slice(0, 7),
 
             label: date.toLocaleDateString(
 
@@ -2149,25 +2276,31 @@ function buildMonthlySales(report) {
 
     }
 
+    let outsideWindow = 0;
+
     for (const booking of report.filteredSales) {
 
         if (!booking.saleDate) continue;
 
-        const key = indiaDateKey(
+        const monthKey = indiaDateKey(
 
             booking.saleDate
 
         ).slice(0, 7);
 
-        const item = months.find(
+        const target = months.find(
 
-            month => month.key === key
+            month => month.key === monthKey
 
         );
 
-        if (item) {
+        if (target) {
 
-            item.total += booking.amounts.price;
+            target.total += booking.amounts.price;
+
+        } else {
+
+            outsideWindow += booking.amounts.price;
 
         }
 
@@ -2181,7 +2314,11 @@ function buildMonthlySales(report) {
 
             toRupees(item.total)
 
-        )
+        ),
+
+        outsideWindow,
+
+        count
 
     };
 
@@ -2212,13 +2349,7 @@ function createChart(
 
     if (!canvas || !window.Chart) return;
 
-    const existing = charts[id];
-
-    if (existing) {
-
-        existing.destroy();
-
-    }
+    charts[id]?.destroy();
 
     const isBar = type === "bar";
 
@@ -2252,7 +2383,7 @@ function createChart(
 
                             ? money(value)
 
-                            : formatNumber(value);
+                            : value.toLocaleString("en-IN");
 
                     }
 
@@ -2278,7 +2409,7 @@ function createChart(
 
                         ? money(Number(value))
 
-                        : formatNumber(Number(value))
+                        : Number(value).toLocaleString("en-IN")
 
                 }
 
@@ -2312,9 +2443,9 @@ function createChart(
 
                     backgroundColor: colors,
 
-                    borderWidth: 1,
-
                     borderColor: "#ffffff",
+
+                    borderWidth: 1,
 
                     borderRadius: isBar ? 5 : 0
 
@@ -2332,7 +2463,62 @@ function createChart(
 
 
 // ========================================
-// RENDER ALL CHARTS
+// MONTHLY CHART NOTES
+// ========================================
+
+function renderMonthlyChartNote(monthly) {
+
+    const canvas = $(CHART_IDS.MONTHLY_SALES);
+
+    const card = canvas?.closest(".chart-card");
+
+    if (!card) return;
+
+    const heading = card.querySelector("h2");
+
+    if (heading) {
+
+        heading.textContent =
+
+            `Monthly Sales — ${monthly.count} Months`;
+
+    }
+
+    let note = $("monthlyChartNote");
+
+    if (!note) {
+
+        note = document.createElement("p");
+
+        note.id = "monthlyChartNote";
+
+        note.style.fontSize = "12px";
+
+        note.style.color = "#64748b";
+
+        note.style.marginTop = "15px";
+
+        card.appendChild(note);
+
+    }
+
+    note.textContent =
+
+        "Uses recorded completion dates within the selected reporting period.";
+
+    if (monthly.outsideWindow > 0) {
+
+        note.textContent +=
+
+            ` ${moneyPaise(monthly.outsideWindow)} in dated sales falls outside this chart window.`;
+
+    }
+
+}
+
+
+// ========================================
+// RENDER CHARTS
 // ========================================
 
 async function renderCharts(report) {
@@ -2370,6 +2556,8 @@ async function renderCharts(report) {
             true
 
         );
+
+        renderMonthlyChartNote(monthly);
 
         createChart(
 
@@ -2467,7 +2655,7 @@ async function renderCharts(report) {
 
             showMessage(
 
-                "Charts unavailable. Financial reports and tables remain accessible.",
+                "Charts unavailable. Financial tables remain accessible.",
 
                 "error"
 
@@ -2481,7 +2669,7 @@ async function renderCharts(report) {
 
 
 // ========================================
-// CSV FORMULA INJECTION PROTECTION
+// CSV SECURITY
 // ========================================
 
 function csvCell(value) {
@@ -2522,18 +2710,10 @@ function csvCell(value) {
 
 
 // ========================================
-// DOWNLOAD CSV
+// CSV DOWNLOAD
 // ========================================
 
-function downloadCSV(
-
-    name,
-
-    headers,
-
-    rows
-
-) {
+function downloadCSV(name, headers, rows) {
 
     requireReport();
 
@@ -2549,15 +2729,15 @@ function downloadCSV(
 
     ];
 
-    const csv =
-
-        "\uFEFF" +
-
-        lines.join("\r\n");
-
     const blob = new Blob(
 
-        [csv],
+        [
+
+            "\uFEFF",
+
+            lines.join("\r\n")
+
+        ],
 
         {
 
@@ -2591,7 +2771,7 @@ function downloadCSV(
 
     showMessage(
 
-        "Report exported successfully."
+        "CSV report download initiated."
 
     );
 
@@ -2599,7 +2779,7 @@ function downloadCSV(
 
 
 // ========================================
-// EXPORT SALES REPORT
+// EXPORT SALES
 // ========================================
 
 function exportSales() {
@@ -2610,7 +2790,13 @@ function exportSales() {
 
         REPORT_NAMES.SALES,
 
-        REPORT_HEADERS.SALES,
+        [
+
+            ...REPORT_HEADERS.SALES,
+
+            "Reporting Period"
+
+        ],
 
         currentReport.filteredSales.map(booking => [
 
@@ -2620,7 +2806,7 @@ function exportSales() {
 
                 ? indiaDateKey(booking.saleDate)
 
-                : "Date unavailable",
+                : "Not Recorded",
 
             booking.goatName,
 
@@ -2630,7 +2816,9 @@ function exportSales() {
 
             toRupees(booking.amounts.received),
 
-            booking.status
+            booking.status,
+
+            dateRange.label
 
         ])
 
@@ -2640,7 +2828,7 @@ function exportSales() {
 
 
 // ========================================
-// EXPORT PAYMENT REPORT
+// EXPORT PAYMENTS
 // ========================================
 
 function exportPayments() {
@@ -2656,6 +2844,10 @@ function exportPayments() {
             ...REPORT_HEADERS.PAYMENTS,
 
             "Received in Reporting Period (INR)",
+
+            "Undated Payments (INR)",
+
+            "Payment History Quality",
 
             "Reporting Period"
 
@@ -2683,6 +2875,26 @@ function exportPayments() {
 
             toRupees(booking.paymentHistory.received),
 
+            booking.paymentHistory.inconsistent
+
+                ? "Unavailable"
+
+                : toRupees(
+
+                    booking.paymentHistory.undatedAmount
+
+                ),
+
+            booking.paymentHistory.inconsistent
+
+                ? "Review Required"
+
+                : booking.paymentHistory.undatedAmount > 0
+
+                    ? "Missing Dates"
+
+                    : "Consistent",
+
             dateRange.label
 
         ])
@@ -2693,7 +2905,7 @@ function exportPayments() {
 
 
 // ========================================
-// EXPORT INVENTORY REPORT
+// EXPORT INVENTORY
 // ========================================
 
 function exportInventory() {
@@ -2704,7 +2916,13 @@ function exportInventory() {
 
         REPORT_NAMES.INVENTORY,
 
-        REPORT_HEADERS.INVENTORY,
+        [
+
+            ...REPORT_HEADERS.INVENTORY,
+
+            "Snapshot Date"
+
+        ],
 
         goats.map(goat => [
 
@@ -2726,7 +2944,9 @@ function exportInventory() {
 
                 : "Invalid price",
 
-            goat.status
+            goat.status,
+
+            indiaDateKey()
 
         ])
 
@@ -2736,7 +2956,7 @@ function exportInventory() {
 
 
 // ========================================
-// EXPORT CUSTOMER REPORT
+// EXPORT CUSTOMERS
 // ========================================
 
 function exportCustomers() {
@@ -2747,7 +2967,21 @@ function exportCustomers() {
 
         REPORT_NAMES.CUSTOMERS,
 
-        REPORT_HEADERS.CUSTOMERS,
+        [
+
+            "Customer Name",
+
+            "Mobile Number",
+
+            "Total Bookings — All Time",
+
+            "Recorded Payments in Period (INR)",
+
+            "Current Outstanding Balance (INR)",
+
+            "Reporting Period"
+
+        ],
 
         getFilteredCustomers(currentReport)
 
@@ -2761,7 +2995,9 @@ function exportCustomers() {
 
                 toRupees(customer.received),
 
-                toRupees(customer.outstanding)
+                toRupees(customer.outstanding),
+
+                dateRange.label
 
             ])
 
@@ -2780,125 +3016,135 @@ function exportSummary() {
 
     const report = currentReport;
 
+    const rows = [
+
+        [
+
+            "Completed Sales Value",
+
+            toRupees(report.salesValue),
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Recorded Payments Received",
+
+            toRupees(report.received),
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Outstanding Payments",
+
+            toRupees(report.outstanding),
+
+            "Current"
+
+        ],
+
+        [
+
+            "Available Stock Value",
+
+            toRupees(report.stockValue),
+
+            "Current"
+
+        ],
+
+        [
+
+            "Completed Sales",
+
+            report.salesCount,
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Average Selling Price",
+
+            toRupees(report.averageSale) ?? "N/A",
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Booking Approval Rate (%)",
+
+            report.conversionRate === null
+
+                ? "N/A"
+
+                : Number(report.conversionRate.toFixed(2)),
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Cancelled Bookings",
+
+            report.cancelledCount,
+
+            dateRange.label
+
+        ],
+
+        [
+
+            "Cancelled Booking Payments",
+
+            toRupees(report.cancelledPayments),
+
+            "All Time — Refund Review Required"
+
+        ],
+
+        [
+
+            "Report Generated",
+
+            formatDateTime(new Date()),
+
+            "Asia/Kolkata"
+
+        ]
+
+    ];
+
+    for (const note of getQualityNotes(report)) {
+
+        rows.push([
+
+            "Reporting Note",
+
+            note,
+
+            "Data Quality"
+
+        ]);
+
+    }
+
     downloadCSV(
 
         REPORT_NAMES.SUMMARY,
 
         REPORT_HEADERS.SUMMARY,
 
-        [
-
-            [
-
-                "Completed Sales Value",
-
-                toRupees(report.salesValue),
-
-                dateRange.label
-
-            ],
-
-            [
-
-                "Recorded Payments Received",
-
-                toRupees(report.received),
-
-                dateRange.label
-
-            ],
-
-            [
-
-                "Outstanding Payments",
-
-                toRupees(report.outstanding),
-
-                "Current"
-
-            ],
-
-            [
-
-                "Available Stock Value",
-
-                toRupees(report.stockValue),
-
-                "Current"
-
-            ],
-
-            [
-
-                "Completed Sales",
-
-                report.salesCount,
-
-                dateRange.label
-
-            ],
-
-            [
-
-                "Average Selling Price",
-
-                toRupees(report.averageSale),
-
-                dateRange.label
-
-            ],
-
-            [
-
-                "Booking Approval Rate (%)",
-
-                Number(report.conversionRate.toFixed(2)),
-
-                dateRange.label
-
-            ],
-
-            [
-
-                "Cancelled Booking Payments",
-
-                toRupees(report.cancelledPayments),
-
-                "All Time — Refund Review Required"
-
-            ],
-
-            [
-
-                "Completed Bookings Without Sale Date",
-
-                report.quality.missingSaleDates,
-
-                "All Time"
-
-            ],
-
-            [
-
-                "Payments Without Reliable Dates",
-
-                toRupees(report.quality.undatedPayments),
-
-                "All Time"
-
-            ],
-
-            [
-
-                "Invalid Financial Records",
-
-                report.quality.invalidRecords,
-
-                "All Time"
-
-            ]
-
-        ]
+        rows
 
     );
 
@@ -2906,7 +3152,7 @@ function exportSummary() {
 
 
 // ========================================
-// SAFE REPORT ACTION
+// SECURE REPORT ACTIONS
 // ========================================
 
 function reportAction(handler) {
@@ -2915,17 +3161,13 @@ function reportAction(handler) {
 
         try {
 
+            requireReport();
+
             handler();
 
         } catch (error) {
 
-            showMessage(
-
-                error.message,
-
-                "error"
-
-            );
+            showMessage(error.message, "error");
 
         }
 
@@ -2942,17 +3184,13 @@ function showPage(pageId) {
 
     if (!isAdmin()) return;
 
-    const target = $(pageId);
+    const page = $(pageId);
 
     if (
 
-        !target
+        !page
 
-        || !target.classList.contains(
-
-            "analytics-page"
-
-        )
+        || !page.classList.contains("analytics-page")
 
     ) return;
 
@@ -2962,9 +3200,9 @@ function showPage(pageId) {
 
         ".analytics-page"
 
-    ).forEach(page => {
+    ).forEach(item => {
 
-        page.hidden = page.id !== pageId;
+        item.hidden = item.id !== pageId;
 
     });
 
@@ -2974,7 +3212,7 @@ function showPage(pageId) {
 
     ).forEach(button => {
 
-        const active =
+        const selected =
 
             button.dataset.analyticsPage === pageId;
 
@@ -2982,7 +3220,7 @@ function showPage(pageId) {
 
             "active",
 
-            active
+            selected
 
         );
 
@@ -2990,7 +3228,7 @@ function showPage(pageId) {
 
             "aria-pressed",
 
-            String(active)
+            String(selected)
 
         );
 
@@ -3000,11 +3238,11 @@ function showPage(pageId) {
 
         requestAnimationFrame(() => {
 
-            Object.values(charts).forEach(chart => {
+            for (const chart of Object.values(charts)) {
 
                 chart.resize();
 
-            });
+            }
 
         });
 
@@ -3012,27 +3250,9 @@ function showPage(pageId) {
 
 }
 
-document.querySelectorAll(
-
-    "[data-analytics-page]"
-
-).forEach(button => {
-
-    button.addEventListener("click", () => {
-
-        showPage(
-
-            button.dataset.analyticsPage
-
-        );
-
-    });
-
-});
-
 
 // ========================================
-// PRINT BUSINESS OVERVIEW
+// PRINT REPORT
 // ========================================
 
 function printReport() {
@@ -3043,13 +3263,13 @@ function printReport() {
 
     requestAnimationFrame(() => {
 
-        if (!isAdmin()) return;
+        if (!isAdmin() || !allLoaded()) return;
 
-        Object.values(charts).forEach(chart => {
+        for (const chart of Object.values(charts)) {
 
             chart.resize();
 
-        });
+        }
 
         window.print();
 
@@ -3106,31 +3326,23 @@ function renderAnalytics() {
 
         );
 
-        setDisabled(
-
-            "refreshAnalyticsBtn",
-
-            false
-
-        );
+        setDisabled("refreshAnalyticsBtn", false);
 
         clearTimeout(connectionTimer);
 
         connectionTimer = null;
 
+        reconnectAttempts = 0;
+
         void renderCharts(currentReport);
 
-    } catch (error) {
-
-        console.error(
-
-            "Analytics calculation failed."
-
-        );
+    } catch {
 
         showAnalyticsError(
 
-            "Unable to calculate business reports."
+            "Unable to calculate business reports.",
+
+            false
 
         );
 
@@ -3140,45 +3352,71 @@ function renderAnalytics() {
 
 
 // ========================================
-// CONNECTION STATUS
+// CLEAR LIVE LISTENERS
 // ========================================
 
-function setConnectionStatus(
+function stopListeners() {
 
-    message,
+    sessionVersion++;
 
-    type = ""
+    for (const unsubscribe of listeners) {
 
-) {
+        try {
 
-    const element = $("connectionStatus");
+            unsubscribe();
 
-    if (!element) return;
+        } catch {
 
-    element.textContent = message;
+            // Listener already closed.
 
-    element.className =
+        }
 
-        `connection-status ${type}`;
+    }
 
-}
-
-
-// ========================================
-// SHOW ANALYTICS ERROR
-// ========================================
-
-function showAnalyticsError(message) {
-
-    currentReport = null;
+    listeners = [];
 
     clearTimeout(renderTimer);
 
     clearTimeout(connectionTimer);
 
+    clearTimeout(reconnectTimer);
+
     renderTimer = null;
 
     connectionTimer = null;
+
+    reconnectTimer = null;
+
+    ready = {
+
+        goats: false,
+
+        bookings: false,
+
+        requests: false
+
+    };
+
+}
+
+
+// ========================================
+// CONNECTION ERROR
+// ========================================
+
+function showAnalyticsError(
+
+    message,
+
+    retry = false
+
+) {
+
+    stopListeners();
+
+    currentReport = null;
+
+    destroyCharts();
 
     setHidden("analyticsLoading", true);
 
@@ -3196,19 +3434,102 @@ function showAnalyticsError(message) {
 
     );
 
-    setDisabled(
+    setDisabled("refreshAnalyticsBtn", false);
 
-        "refreshAnalyticsBtn",
+    if (
 
-        false
+        retry
 
-    );
+        && isAdmin()
+
+        && navigator.onLine
+
+        && reconnectAttempts < 3
+
+    ) {
+
+        reconnectAttempts++;
+
+        const version = sessionVersion;
+
+        const delay = Math.min(
+
+            30000,
+
+            5000 * reconnectAttempts
+
+        );
+
+        reconnectTimer = setTimeout(() => {
+
+            if (validSession(version)) {
+
+                startAnalytics(false);
+
+            }
+
+        }, delay);
+
+    }
 
 }
 
 
 // ========================================
-// DEBOUNCED RENDER
+// WAIT FOR LIVE SERVER DATA
+// ========================================
+
+function waitForServer(version) {
+
+    currentReport = null;
+
+    setConnectionStatus(
+
+        "Waiting for Server",
+
+        "loading"
+
+    );
+
+    setHidden("analyticsContent", true);
+
+    setHidden("analyticsError", true);
+
+    setHidden("analyticsLoading", false);
+
+    setDisabled("refreshAnalyticsBtn", false);
+
+    if (connectionTimer) return;
+
+    connectionTimer = setTimeout(() => {
+
+        connectionTimer = null;
+
+        if (
+
+            validSession(version)
+
+            && !allLoaded()
+
+        ) {
+
+            showAnalyticsError(
+
+                "Live server connection unavailable. Retry when online.",
+
+                true
+
+            );
+
+        }
+
+    }, ANALYTICS_CONFIG.connectionTimeoutMs);
+
+}
+
+
+// ========================================
+// DEBOUNCED LIVE RENDER
 // ========================================
 
 function scheduleRender() {
@@ -3216,6 +3537,8 @@ function scheduleRender() {
     clearTimeout(renderTimer);
 
     if (!allLoaded()) return;
+
+    currentReport = null;
 
     const version = sessionVersion;
 
@@ -3233,52 +3556,7 @@ function scheduleRender() {
 
 
 // ========================================
-// STOP FIREBASE LISTENERS
-// ========================================
-
-function stopListeners() {
-
-    sessionVersion++;
-
-    listeners.forEach(unsubscribe => {
-
-        try {
-
-            unsubscribe();
-
-        } catch {
-
-            // Listener already closed.
-
-        }
-
-    });
-
-    listeners = [];
-
-    clearTimeout(renderTimer);
-
-    clearTimeout(connectionTimer);
-
-    renderTimer = null;
-
-    connectionTimer = null;
-
-    ready = {
-
-        goats: false,
-
-        bookings: false,
-
-        requests: false
-
-    };
-
-}
-
-
-// ========================================
-// ATTACH FIRESTORE LISTENER
+// FIRESTORE REAL-TIME LISTENER
 // ========================================
 
 function listenToCollection(
@@ -3315,19 +3593,7 @@ function listenToCollection(
 
                 ready[key] = false;
 
-                currentReport = null;
-
-                setConnectionStatus(
-
-                    "Waiting for Server",
-
-                    "loading"
-
-                );
-
-                setHidden("analyticsContent", true);
-
-                setHidden("analyticsLoading", false);
+                waitForServer(version);
 
                 return;
 
@@ -3341,21 +3607,25 @@ function listenToCollection(
 
             }));
 
-            if (key === "goats") {
+            switch (key) {
 
-                goats = records;
+                case "goats":
 
-            }
+                    goats = records;
 
-            if (key === "bookings") {
+                    break;
 
-                bookings = records;
+                case "bookings":
 
-            }
+                    bookings = records;
 
-            if (key === "requests") {
+                    break;
 
-                requests = records;
+                case "requests":
+
+                    requests = records;
+
+                    break;
 
             }
 
@@ -3369,15 +3639,25 @@ function listenToCollection(
 
             if (!validSession(version)) return;
 
-            ready[key] = false;
+            const code = error.code || "unknown";
 
-            stopListeners();
+            const canRetry = [
+
+                "unavailable",
+
+                "deadline-exceeded",
+
+                "aborted",
+
+                "internal"
+
+            ].includes(code);
 
             showAnalyticsError(
 
-                "Unable to read farm records. " +
+                "Unable to read live farm records: " + code,
 
-                (error.code || "Connection error")
+                canRetry
 
             );
 
@@ -3394,9 +3674,15 @@ function listenToCollection(
 // START ANALYTICS SERVICES
 // ========================================
 
-function startAnalytics() {
+function startAnalytics(manual = true) {
 
     if (!isAdmin()) return;
+
+    if (manual) {
+
+        reconnectAttempts = 0;
+
+    }
 
     stopListeners();
 
@@ -3462,35 +3748,15 @@ function startAnalytics() {
 
         );
 
-        connectionTimer = setTimeout(() => {
-
-            if (
-
-                validSession(version)
-
-                && !allLoaded()
-
-            ) {
-
-                stopListeners();
-
-                showAnalyticsError(
-
-                    "Connection timed out. Please try again."
-
-                );
-
-            }
-
-        }, ANALYTICS_CONFIG.connectionTimeoutMs);
+        waitForServer(version);
 
     } catch {
 
-        stopListeners();
-
         showAnalyticsError(
 
-            "Unable to initialize analytics."
+            "Unable to initialize analytics.",
+
+            false
 
         );
 
@@ -3500,7 +3766,7 @@ function startAnalytics() {
 
 
 // ========================================
-// CLEAR PRIVATE ANALYTICS DATA
+// CLEAR PRIVATE DATA
 // ========================================
 
 function clearAnalyticsData() {
@@ -3517,6 +3783,18 @@ function clearAnalyticsData() {
 
     currentReport = null;
 
+    reconnectAttempts = 0;
+
+    dateRange = {
+
+        start: null,
+
+        end: null,
+
+        label: "All Time"
+
+    };
+
     [
 
         "salesTableBody",
@@ -3527,7 +3805,9 @@ function clearAnalyticsData() {
 
         "customersTableBody",
 
-        "dataQualityPanel"
+        "dataQualityPanel",
+
+        "monthlyChartNote"
 
     ].forEach(id => {
 
@@ -3551,6 +3831,22 @@ function clearAnalyticsData() {
 
     }
 
+    if ($("datePreset")) {
+
+        $("datePreset").value = "all";
+
+    }
+
+    updateDatePreset(false);
+
+    setText(
+
+        "activeDateRange",
+
+        "Reporting Period: All Time"
+
+    );
+
     setText("lastUpdated", "—");
 
     showMessage("");
@@ -3563,6 +3859,29 @@ function clearAnalyticsData() {
 
 
 // ========================================
+// NAVIGATION EVENTS
+// ========================================
+
+document.querySelectorAll(
+
+    "[data-analytics-page]"
+
+).forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        showPage(
+
+            button.dataset.analyticsPage
+
+        );
+
+    });
+
+});
+
+
+// ========================================
 // DATE FILTER EVENTS
 // ========================================
 
@@ -3572,7 +3891,7 @@ on(
 
     "change",
 
-    updateDatePreset
+    () => updateDatePreset(true)
 
 );
 
@@ -3600,9 +3919,7 @@ on(
 
         }
 
-        updateDatePreset();
-
-        applyDateFilter();
+        updateDatePreset(true);
 
     }
 
@@ -3610,7 +3927,7 @@ on(
 
 
 // ========================================
-// REFRESH EVENTS
+// CONNECTION EVENTS
 // ========================================
 
 on(
@@ -3619,7 +3936,7 @@ on(
 
     "click",
 
-    startAnalytics
+    () => startAnalytics(true)
 
 );
 
@@ -3629,13 +3946,37 @@ on(
 
     "click",
 
-    startAnalytics
+    () => startAnalytics(true)
 
 );
 
+window.addEventListener("online", () => {
+
+    if (isAdmin()) {
+
+        startAnalytics(true);
+
+    }
+
+});
+
+window.addEventListener("offline", () => {
+
+    if (!isAdmin()) return;
+
+    showAnalyticsError(
+
+        "Internet connection unavailable. Reports will reconnect when online.",
+
+        false
+
+    );
+
+});
+
 
 // ========================================
-// CUSTOMER SEARCH EVENT
+// CUSTOMER SEARCH
 // ========================================
 
 on(
@@ -3666,128 +4007,46 @@ on(
 
 
 // ========================================
-// SALES EXPORT EVENTS
+// CSV AND PRINT BUTTONS
 // ========================================
 
-on(
+const reportActions = {
 
-    "exportSalesBtn",
+    exportSalesBtn: exportSales,
 
-    "click",
+    downloadSalesReport: exportSales,
 
-    reportAction(exportSales)
+    exportPaymentsBtn: exportPayments,
 
-);
+    downloadPaymentReport: exportPayments,
 
-on(
+    exportInventoryBtn: exportInventory,
 
-    "downloadSalesReport",
+    downloadInventoryReport: exportInventory,
 
-    "click",
+    exportCustomersBtn: exportCustomers,
 
-    reportAction(exportSales)
+    downloadCustomerReport: exportCustomers,
 
-);
+    downloadSummaryReport: exportSummary,
 
+    printReportBtn: printReport
 
-// ========================================
-// PAYMENT EXPORT EVENTS
-// ========================================
+};
 
-on(
+for (const [id, action] of Object.entries(reportActions)) {
 
-    "exportPaymentsBtn",
+    on(
 
-    "click",
+        id,
 
-    reportAction(exportPayments)
+        "click",
 
-);
+        reportAction(action)
 
-on(
+    );
 
-    "downloadPaymentReport",
-
-    "click",
-
-    reportAction(exportPayments)
-
-);
-
-
-// ========================================
-// INVENTORY EXPORT EVENTS
-// ========================================
-
-on(
-
-    "exportInventoryBtn",
-
-    "click",
-
-    reportAction(exportInventory)
-
-);
-
-on(
-
-    "downloadInventoryReport",
-
-    "click",
-
-    reportAction(exportInventory)
-
-);
-
-
-// ========================================
-// CUSTOMER EXPORT EVENTS
-// ========================================
-
-on(
-
-    "exportCustomersBtn",
-
-    "click",
-
-    reportAction(exportCustomers)
-
-);
-
-on(
-
-    "downloadCustomerReport",
-
-    "click",
-
-    reportAction(exportCustomers)
-
-);
-
-
-// ========================================
-// SUMMARY AND PRINT EVENTS
-// ========================================
-
-on(
-
-    "downloadSummaryReport",
-
-    "click",
-
-    reportAction(exportSummary)
-
-);
-
-on(
-
-    "printReportBtn",
-
-    "click",
-
-    reportAction(printReport)
-
-);
+}
 
 
 // ========================================
@@ -3816,15 +4075,13 @@ onAuthStateChanged(
 
             setHidden("analyticsApp", false);
 
-            updateDatePreset();
-
             showPage(
 
                 ANALYTICS_CONFIG.defaultPage
 
             );
 
-            startAnalytics();
+            startAnalytics(true);
 
         } else {
 
@@ -3850,7 +4107,7 @@ onAuthStateChanged(
 
 
 // ========================================
-// PAGE RESTORATION SECURITY
+// PAGE RESTORATION
 // ========================================
 
 window.addEventListener(
@@ -3869,7 +4126,7 @@ window.addEventListener(
 
         } else {
 
-            startAnalytics();
+            startAnalytics(true);
 
         }
 
@@ -3879,8 +4136,19 @@ window.addEventListener(
 
 
 // ========================================
+// INITIALIZATION COMPLETE
+// ========================================
+
+console.log(
+
+    "Sirohi Goat Farm Analytics v1.1.0 initialized."
+
+);
+
+
+// ========================================
 // END OF ANALYTICS.JS
-// VERSION 1.0.0
-// PHASE 11 - STEP 11.5
+// VERSION 1.1.0
+// PHASE 11 - STEP 11.7B
 // SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
