@@ -1,8 +1,8 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN MANAGEMENT SYSTEM
-// VERSION 2.1.5
-// PHASE 10 - NAVIGATION FIX
+// VERSION 2.2.0
+// PHASE 11 - BUSINESS ANALYTICS SUPPORT
 // FILE: admin.js
 // ========================================
 
@@ -35,12 +35,15 @@ import {
 // ========================================
 
 let goats = [];
+
 let bookings = [];
 
 let unsubscribeGoats = null;
+
 let unsubscribeBookings = null;
 
 let goatsLoaded = false;
+
 let bookingsLoaded = false;
 
 const $ = id => document.getElementById(id);
@@ -51,23 +54,37 @@ const TRACKING_COLLECTION =
     COLLECTIONS.BOOKING_TRACKING;
 
 const GOAT_STATUS = [
+
     "Available",
+
     "Booked",
+
     "Sold"
+
 ];
 
 const BOOKING_STATUS = [
+
     "Pending",
+
     "Confirmed",
+
     "Completed",
+
     "Cancelled"
+
 ];
 
 const money = value =>
+
     new Intl.NumberFormat("en-IN", {
+
         style: "currency",
+
         currency: "INR",
+
         maximumFractionDigits: 2
+
     }).format(Number(value) || 0);
 
 
@@ -112,8 +129,11 @@ function bindEvent(id, eventName, handler) {
     }
 
     element.addEventListener(
+
         eventName,
+
         handler
+
     );
 
 }
@@ -144,7 +164,9 @@ function requireLoaded() {
     if (!goatsLoaded || !bookingsLoaded) {
 
         throw new Error(
+
             "Live farm records are not yet loaded."
+
         );
 
     }
@@ -160,9 +182,13 @@ function escapeHTML(value) {
         char => ({
 
             "&": "&amp;",
+
             "<": "&lt;",
+
             ">": "&gt;",
+
             '"': "&quot;",
+
             "'": "&#39;"
 
         })[char]
@@ -180,7 +206,9 @@ function safeImageURL(value) {
         const url = new URL(value);
 
         return url.protocol === "https:"
+
             ? url.href
+
             : "";
 
     } catch {
@@ -194,7 +222,9 @@ function safeImageURL(value) {
 function validMobile(value) {
 
     return /^[6-9]\d{9}$/.test(
+
         String(value ?? "")
+
     );
 
 }
@@ -206,11 +236,17 @@ function validMoney(value) {
         && value >= 0
 
         && Number.isSafeInteger(
+
             Math.round(value * 100)
+
         )
 
         && Math.abs(
-            value * 100 - Math.round(value * 100)
+
+            value * 100
+
+            - Math.round(value * 100)
+
         ) < 0.000001;
 
 }
@@ -281,6 +317,86 @@ function isActiveBooking(booking) {
 
 
 // ========================================
+// DATE FORMAT HELPERS
+// PHASE 11 - ANALYTICS SUPPORT
+// ========================================
+
+function formatBookingDate(
+
+    value,
+
+    includeTime = false
+
+) {
+
+    try {
+
+        if (!value) return "Not Recorded";
+
+        let date;
+
+        if (typeof value.toDate === "function") {
+
+            date = value.toDate();
+
+        } else if (
+
+            typeof value === "string"
+
+            && /T.*(?:Z|[+-]\d{2}:\d{2})$/.test(value)
+
+        ) {
+
+            date = new Date(value);
+
+        } else if (value instanceof Date) {
+
+            date = value;
+
+        } else {
+
+            return "Not Recorded";
+
+        }
+
+        if (!Number.isFinite(date.getTime())) {
+
+            return "Not Recorded";
+
+        }
+
+        const options = {
+
+            timeZone: "Asia/Kolkata",
+
+            dateStyle: "medium"
+
+        };
+
+        if (includeTime) {
+
+            options.timeStyle = "short";
+
+        }
+
+        return date.toLocaleString(
+
+            "en-IN",
+
+            options
+
+        );
+
+    } catch {
+
+        return "Not Recorded";
+
+    }
+
+}
+
+
+// ========================================
 // CUSTOMER TRACKING HELPERS
 // ========================================
 
@@ -302,7 +418,9 @@ function validateBookingPayments(booking) {
     const price = Number(booking.goatPrice);
 
     const advance = Number(
+
         booking.advanceAmount ?? 0
+
     );
 
     const received = receivedAmount(booking);
@@ -337,9 +455,13 @@ function validateBookingPayments(booking) {
 // ========================================
 
 async function readBookingTracking(
+
     transaction,
+
     booking,
+
     bookingId
+
 ) {
 
     let trackingId = booking.trackingId;
@@ -550,9 +672,13 @@ function renderBookingTrackingBadge(booking) {
 // ========================================
 
 function showMessage(
+
     id,
+
     message,
+
     error = false
+
 ) {
 
     const element = $(id);
@@ -572,7 +698,6 @@ function showMessage(
 
 // ========================================
 // ADMIN NAVIGATION
-// VERSION 2.1.5
 // ========================================
 
 function showPage(pageId) {
@@ -604,7 +729,9 @@ function showPage(pageId) {
     }
 
     document.querySelectorAll(
+
         ".main-container > .page"
+
     ).forEach(page => {
 
         page.hidden = page.id !== pageId;
@@ -614,7 +741,9 @@ function showPage(pageId) {
     target.hidden = false;
 
     document.querySelectorAll(
+
         "button[data-page]"
+
     ).forEach(button => {
 
         button.classList.toggle(
@@ -923,6 +1052,7 @@ bindEvent("logoutBtn", "click", async () => {
             if (
 
                 typeof deviceModule
+
                     .unregisterDeviceBeforeLogout
 
                 !== "function"
@@ -1894,6 +2024,7 @@ function updateBookingDropdown() {
 
 // ========================================
 // CREATE MANUAL BOOKING
+// PHASE 11 - LIFECYCLE TIMESTAMPS
 // ========================================
 
 bindEvent("bookingForm", "submit", async event => {
@@ -2002,6 +2133,13 @@ bindEvent("bookingForm", "submit", async event => {
 
         );
 
+        // Capture payment recording time once,
+        // outside the transaction retry callback.
+
+        const paymentDate =
+
+            new Date().toISOString();
+
         await runTransaction(
 
             db,
@@ -2104,13 +2242,20 @@ bindEvent("bookingForm", "submit", async event => {
 
                             type: "Advance",
 
-                            date: new Date().toISOString()
+                            date: paymentDate
 
                         }
 
                     ] : [],
 
                     status,
+
+                    // PHASE 11
+                    // BOOKING LIFECYCLE TIMESTAMPS
+
+                    completedAt: null,
+
+                    cancelledAt: null,
 
                     createdAt: serverTimestamp(),
 
@@ -2236,6 +2381,7 @@ function loadBookings() {
 
 // ========================================
 // DISPLAY BOOKINGS
+// PHASE 11 - COMPLETION DATE DISPLAY
 // ========================================
 
 function renderBookings() {
@@ -2256,13 +2402,27 @@ function renderBookings() {
 
     container.innerHTML = bookings.map(booking => {
 
-        const date =
+        const date = formatBookingDate(
 
-            booking.createdAt?.toDate?.()
+            booking.createdAt
 
-                .toLocaleDateString("en-IN")
+        );
 
-            ?? "Pending";
+        const completedDate = formatBookingDate(
+
+            booking.completedAt,
+
+            true
+
+        );
+
+        const cancelledDate = formatBookingDate(
+
+            booking.cancelledAt,
+
+            true
+
+        );
 
         const received = receivedAmount(booking);
 
@@ -2377,9 +2537,35 @@ function renderBookings() {
 
             <p>
 
-                Date: ${escapeHTML(date)}
+                <strong>Booking Date:</strong>
+
+                ${escapeHTML(date)}
 
             </p>
+
+            ${booking.status === "Completed" ? `
+
+                <p style="color:#15803d;">
+
+                    <strong>Sale Completed:</strong>
+
+                    ${escapeHTML(completedDate)}
+
+                </p>
+
+            ` : ""}
+
+            ${booking.status === "Cancelled" ? `
+
+                <p style="color:#dc2626;">
+
+                    <strong>Cancelled On:</strong>
+
+                    ${escapeHTML(cancelledDate)}
+
+                </p>
+
+            ` : ""}
 
             ${booking.transportMethod ? `
 
@@ -2648,6 +2834,7 @@ bindEvent("bookingList", "click", async event => {
 
 // ========================================
 // ADD ADDITIONAL PAYMENT
+// PHASE 11 - PAYMENT HISTORY ACCURACY
 // ========================================
 
 async function addPayment(id) {
@@ -2796,6 +2983,11 @@ async function addPayment(id) {
 
                     : [];
 
+            // ========================================
+            // LEGACY ADVANCE PAYMENT MIGRATION
+            // NEVER INVENT HISTORICAL PAYMENT DATES
+            // ========================================
+
             if (
 
                 !Array.isArray(current.payments)
@@ -2812,11 +3004,7 @@ async function addPayment(id) {
 
                     type: "Original Advance",
 
-                    date:
-
-                        current.createdAt?.toDate?.()
-
-                            .toISOString() ?? null
+                    date: null
 
                 });
 
@@ -2883,6 +3071,7 @@ async function addPayment(id) {
 
 // ========================================
 // UPDATE BOOKING STATUS
+// PHASE 11 - SERVER LIFECYCLE TIMESTAMPS
 // ========================================
 
 async function updateBookingStatus(id, status) {
@@ -3095,6 +3284,40 @@ async function updateBookingStatus(id, status) {
 
             };
 
+            // ========================================
+            // RECORD SALE COMPLETION TIMESTAMP
+            // PRESERVE EXISTING COMPLETION DATE
+            // ========================================
+
+            if (
+
+                status === "Completed"
+
+                && !booking.completedAt
+
+            ) {
+
+                update.completedAt = serverTimestamp();
+
+            }
+
+            // ========================================
+            // RECORD BOOKING CANCELLATION TIMESTAMP
+            // PRESERVE EXISTING CANCELLATION DATE
+            // ========================================
+
+            if (
+
+                status === "Cancelled"
+
+                && !booking.cancelledAt
+
+            ) {
+
+                update.cancelledAt = serverTimestamp();
+
+            }
+
             if (trackingRef) {
 
                 update.trackingId = trackingRef.id;
@@ -3109,7 +3332,11 @@ async function updateBookingStatus(id, status) {
 
             };
 
+            // Update booking and lifecycle timestamps.
+
             transaction.update(bookingRef, update);
+
+            // Synchronize goat availability.
 
             transaction.update(goatRef, {
 
@@ -3136,6 +3363,9 @@ async function updateBookingStatus(id, status) {
                 updatedAt: serverTimestamp()
 
             });
+
+            // Synchronize customer tracking without
+            // introducing new tracking document fields.
 
             if (trackingRef) {
 
@@ -3169,11 +3399,31 @@ async function updateBookingStatus(id, status) {
 
     );
 
+    let message =
+
+        "Booking status updated successfully.";
+
+    if (status === "Completed") {
+
+        message =
+
+            "Booking completed successfully. Sale completion date recorded for Business Analytics.";
+
+    }
+
+    if (status === "Cancelled") {
+
+        message =
+
+            "Booking cancelled successfully. Cancellation date recorded.";
+
+    }
+
     showMessage(
 
         "appMessage",
 
-        "Booking status updated successfully."
+        message
 
     );
 
@@ -3186,13 +3436,14 @@ async function updateBookingStatus(id, status) {
 
 console.log(
 
-    "Sirohi Goat Farm Admin v2.1.5 initialized."
+    "Sirohi Goat Farm Admin v2.2.0 initialized."
 
 );
 
 
 // ========================================
 // END OF ADMIN.JS
-// VERSION 2.1.5
+// VERSION 2.2.0
+// PHASE 11 - STEP 11.6A
 // SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
