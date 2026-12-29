@@ -1,8 +1,8 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // BUSINESS ANALYTICS ENGINE
-// VERSION 1.1.0
-// PHASE 11 - STEP 11.7B
+// VERSION 1.2.0
+// PHASE 11 - ADVANCED REPORT INTEGRATION
 // FILE: analytics.js
 // ========================================
 
@@ -118,6 +118,29 @@ let dateRange = {
 
 
 // ========================================
+// ADVANCED EXPORT STATE
+// ========================================
+
+const ADVANCED_REPORT_TYPES = Object.freeze({
+
+    monthlySales: "Monthly Sales Summary",
+
+    outstanding: "Outstanding Payments",
+
+    cancellations: "Cancellation Report",
+
+    bookingHistory: "Booking History"
+
+});
+
+let advancedExportModule = null;
+
+let advancedExportPromise = null;
+
+let advancedExportBusy = false;
+
+
+// ========================================
 // SECURITY
 // ========================================
 
@@ -163,7 +186,15 @@ function requireReport() {
 
     requireAdmin();
 
-    if (!allLoaded() || !currentReport) {
+    if (
+
+        !allLoaded()
+
+        || !currentReport
+
+        || !navigator.onLine
+
+    ) {
 
         throw new Error(
 
@@ -848,6 +879,12 @@ function applyDateFilter() {
 
         }
 
+        currentReport = null;
+
+        updateAdvancedReportButtons();
+
+        showAdvancedExportMessage("");
+
         setText(
 
             "activeDateRange",
@@ -948,17 +985,29 @@ function analyzePaymentHistory(booking, amounts) {
 
         if (!date) {
 
-            undatedEntries += amount;
+            undatedEntries = sum([
+
+                undatedEntries,
+
+                amount
+
+            ]);
 
             continue;
 
         }
 
-        datedTotal += amount;
+        datedTotal = sum([datedTotal, amount]);
 
         if (inDateRange(date)) {
 
-            periodTotal += amount;
+            periodTotal = sum([
+
+                periodTotal,
+
+                amount
+
+            ]);
 
         }
 
@@ -966,7 +1015,9 @@ function analyzePaymentHistory(booking, amounts) {
 
     const inconsistent =
 
-        datedTotal + undatedEntries > amounts.received
+        sum([datedTotal, undatedEntries])
+
+            > amounts.received
 
         || invalidEntries > 0;
 
@@ -1063,9 +1114,13 @@ function buildCustomers(records) {
 
         if (!booking.amounts) continue;
 
-        customer.received +=
+        customer.received = sum([
 
-            booking.paymentHistory.received;
+            customer.received,
+
+            booking.paymentHistory.received
+
+        ]);
 
         if (
 
@@ -1075,9 +1130,13 @@ function buildCustomers(records) {
 
         ) {
 
-            customer.outstanding +=
+            customer.outstanding = sum([
 
-                booking.amounts.balance;
+                customer.outstanding,
+
+                booking.amounts.balance
+
+            ]);
 
         }
 
@@ -2278,9 +2337,23 @@ function buildMonthlySales(report) {
 
     let outsideWindow = 0;
 
+    let undatedSales = 0;
+
     for (const booking of report.filteredSales) {
 
-        if (!booking.saleDate) continue;
+        if (!booking.saleDate) {
+
+            undatedSales = sum([
+
+                undatedSales,
+
+                booking.amounts.price
+
+            ]);
+
+            continue;
+
+        }
 
         const monthKey = indiaDateKey(
 
@@ -2296,11 +2369,23 @@ function buildMonthlySales(report) {
 
         if (target) {
 
-            target.total += booking.amounts.price;
+            target.total = sum([
+
+                target.total,
+
+                booking.amounts.price
+
+            ]);
 
         } else {
 
-            outsideWindow += booking.amounts.price;
+            outsideWindow = sum([
+
+                outsideWindow,
+
+                booking.amounts.price
+
+            ]);
 
         }
 
@@ -2317,6 +2402,8 @@ function buildMonthlySales(report) {
         ),
 
         outsideWindow,
+
+        undatedSales,
 
         count
 
@@ -2514,6 +2601,14 @@ function renderMonthlyChartNote(monthly) {
 
     }
 
+    if (monthly.undatedSales > 0) {
+
+        note.textContent +=
+
+            ` ${moneyPaise(monthly.undatedSales)} in historical sales has no recorded completion date and cannot be plotted.`;
+
+    }
+
 }
 
 
@@ -2651,7 +2746,13 @@ async function renderCharts(report) {
 
     } catch {
 
-        if (validSession(version)) {
+        if (
+
+            validSession(version)
+
+            && currentReport === report
+
+        ) {
 
             showMessage(
 
@@ -2716,6 +2817,16 @@ function csvCell(value) {
 function downloadCSV(name, headers, rows) {
 
     requireReport();
+
+    if (EXPORT_CONFIG.enabled === false) {
+
+        throw new Error(
+
+            "Report exports are disabled."
+
+        );
+
+    }
 
     const lines = [
 
@@ -2873,7 +2984,13 @@ function exportPayments() {
 
             booking.status,
 
-            toRupees(booking.paymentHistory.received),
+            booking.paymentHistory.inconsistent
+
+                && isFiltered()
+
+                ? "Unavailable"
+
+                : toRupees(booking.paymentHistory.received),
 
             booking.paymentHistory.inconsistent
 
@@ -3177,6 +3294,328 @@ function reportAction(handler) {
 
 
 // ========================================
+// ADVANCED REPORT BUTTONS
+// PHASE 11 - STEP 11.8C
+// ========================================
+
+function getAdvancedReportButtons() {
+
+    return Array.from(
+
+        document.querySelectorAll(
+
+            "[data-advanced-report]"
+
+        )
+
+    );
+
+}
+
+
+// ========================================
+// ADVANCED EXPORT MESSAGE
+// ========================================
+
+function showAdvancedExportMessage(
+
+    message,
+
+    type = "success"
+
+) {
+
+    const element = $("advancedExportMessage");
+
+    if (!element) return;
+
+    element.textContent = message;
+
+    element.className = type;
+
+}
+
+
+// ========================================
+// UPDATE ADVANCED REPORT BUTTONS
+// ========================================
+
+function updateAdvancedReportButtons() {
+
+    const enabled =
+
+        isAdmin()
+
+        && allLoaded()
+
+        && navigator.onLine
+
+        && currentReport !== null
+
+        && advancedExportModule !== null
+
+        && EXPORT_CONFIG.enabled !== false
+
+        && !advancedExportBusy;
+
+    for (const button of getAdvancedReportButtons()) {
+
+        button.disabled = !enabled;
+
+    }
+
+}
+
+
+// ========================================
+// LOAD ADVANCED EXPORT MODULE
+// ========================================
+
+async function loadAdvancedExportModule() {
+
+    if (advancedExportModule) {
+
+        return advancedExportModule;
+
+    }
+
+    if (advancedExportPromise) {
+
+        return advancedExportPromise;
+
+    }
+
+    advancedExportPromise = import(
+
+        "./analytics-export.js?v=1.0.0"
+
+    ).then(module => {
+
+        if (
+
+            typeof module.exportAdvancedReport
+
+            !== "function"
+
+        ) {
+
+            throw new Error(
+
+                "Advanced report export function unavailable."
+
+            );
+
+        }
+
+        advancedExportModule = module;
+
+        return module;
+
+    }).catch(error => {
+
+        advancedExportPromise = null;
+
+        advancedExportModule = null;
+
+        throw error;
+
+    });
+
+    return advancedExportPromise;
+
+}
+
+
+// ========================================
+// INITIALIZE ADVANCED REPORTS
+// ========================================
+
+async function initializeAdvancedReports() {
+
+    if (!isAdmin()) return;
+
+    if (!getAdvancedReportButtons().length) return;
+
+    const version = sessionVersion;
+
+    updateAdvancedReportButtons();
+
+    try {
+
+        await loadAdvancedExportModule();
+
+        if (!validSession(version)) return;
+
+        updateAdvancedReportButtons();
+
+    } catch (error) {
+
+        if (!validSession(version)) return;
+
+        console.error(
+
+            "Advanced report initialization failed:",
+
+            error.message
+
+        );
+
+        showAdvancedExportMessage(
+
+            "Advanced reports unavailable. Verify analytics-export.js and refresh the page.",
+
+            "error"
+
+        );
+
+        updateAdvancedReportButtons();
+
+    }
+
+}
+
+
+// ========================================
+// EXPORT ADVANCED BUSINESS REPORT
+// ========================================
+
+function handleAdvancedReport(button) {
+
+    if (advancedExportBusy) return;
+
+    const reportType =
+
+        button.dataset.advancedReport;
+
+    const originalText = button.textContent;
+
+    if (
+
+        !Object.hasOwn(
+
+            ADVANCED_REPORT_TYPES,
+
+            reportType
+
+        )
+
+    ) {
+
+        showAdvancedExportMessage(
+
+            "Invalid report type.",
+
+            "error"
+
+        );
+
+        return;
+
+    }
+
+    try {
+
+        requireReport();
+
+        if (!advancedExportModule) {
+
+            throw new Error(
+
+                "Advanced report module is not ready."
+
+            );
+
+        }
+
+        advancedExportBusy = true;
+
+        updateAdvancedReportButtons();
+
+        button.textContent =
+
+            "Preparing report...";
+
+        showAdvancedExportMessage("");
+
+        // Capture the applied reporting period.
+
+        const reportRange = {
+
+            start: dateRange.start,
+
+            end: dateRange.end,
+
+            label: dateRange.label
+
+        };
+
+        // Capture the latest validated report.
+
+        const report = currentReport;
+
+        // Export directly during the click event
+        // for improved Safari compatibility.
+
+        const result =
+
+            advancedExportModule.exportAdvancedReport(
+
+                reportType,
+
+                report,
+
+                reportRange
+
+            );
+
+        if (!result?.success) {
+
+            throw new Error(
+
+                "Unable to generate the selected report."
+
+            );
+
+        }
+
+        const reportName =
+
+            ADVANCED_REPORT_TYPES[reportType];
+
+        showAdvancedExportMessage(
+
+            `${reportName}: ${result.records} report rows prepared. CSV download initiated.`,
+
+            "success"
+
+        );
+
+    } catch (error) {
+
+        showAdvancedExportMessage(
+
+            error.message
+
+            || "Unable to export the selected report.",
+
+            "error"
+
+        );
+
+    } finally {
+
+        advancedExportBusy = false;
+
+        button.textContent = originalText;
+
+        updateAdvancedReportButtons();
+
+    }
+
+}
+
+
+// ========================================
 // ANALYTICS NAVIGATION
 // ========================================
 
@@ -3248,6 +3687,14 @@ function showPage(pageId) {
 
     }
 
+    if (pageId === "reportsPage") {
+
+        updateAdvancedReportButtons();
+
+        void initializeAdvancedReports();
+
+    }
+
 }
 
 
@@ -3263,7 +3710,15 @@ function printReport() {
 
     requestAnimationFrame(() => {
 
-        if (!isAdmin() || !allLoaded()) return;
+        if (
+
+            !isAdmin()
+
+            || !allLoaded()
+
+            || !currentReport
+
+        ) return;
 
         for (const chart of Object.values(charts)) {
 
@@ -3334,9 +3789,23 @@ function renderAnalytics() {
 
         reconnectAttempts = 0;
 
+        // PHASE 11 - ADVANCED EXPORTS
+
+        updateAdvancedReportButtons();
+
+        void initializeAdvancedReports();
+
         void renderCharts(currentReport);
 
-    } catch {
+    } catch (error) {
+
+        console.error(
+
+            "Analytics calculation failed:",
+
+            error.message
+
+        );
 
         showAnalyticsError(
 
@@ -3397,6 +3866,8 @@ function stopListeners() {
 
     };
 
+    updateAdvancedReportButtons();
+
 }
 
 
@@ -3417,6 +3888,10 @@ function showAnalyticsError(
     currentReport = null;
 
     destroyCharts();
+
+    updateAdvancedReportButtons();
+
+    showAdvancedExportMessage("");
 
     setHidden("analyticsLoading", true);
 
@@ -3483,6 +3958,8 @@ function waitForServer(version) {
 
     currentReport = null;
 
+    updateAdvancedReportButtons();
+
     setConnectionStatus(
 
         "Waiting for Server",
@@ -3539,6 +4016,8 @@ function scheduleRender() {
     if (!allLoaded()) return;
 
     currentReport = null;
+
+    updateAdvancedReportButtons();
 
     const version = sessionVersion;
 
@@ -3698,6 +4177,12 @@ function startAnalytics(manual = true) {
 
     destroyCharts();
 
+    advancedExportBusy = false;
+
+    updateAdvancedReportButtons();
+
+    showAdvancedExportMessage("");
+
     setHidden("analyticsLoading", false);
 
     setHidden("analyticsContent", true);
@@ -3715,6 +4200,20 @@ function startAnalytics(manual = true) {
     );
 
     showMessage("");
+
+    if (!navigator.onLine) {
+
+        showAnalyticsError(
+
+            "Internet connection unavailable.",
+
+            false
+
+        );
+
+        return;
+
+    }
 
     try {
 
@@ -3750,6 +4249,8 @@ function startAnalytics(manual = true) {
 
         waitForServer(version);
 
+        void initializeAdvancedReports();
+
     } catch {
 
         showAnalyticsError(
@@ -3784,6 +4285,12 @@ function clearAnalyticsData() {
     currentReport = null;
 
     reconnectAttempts = 0;
+
+    advancedExportBusy = false;
+
+    showAdvancedExportMessage("");
+
+    updateAdvancedReportButtons();
 
     dateRange = {
 
@@ -4007,7 +4514,7 @@ on(
 
 
 // ========================================
-// CSV AND PRINT BUTTONS
+// STANDARD CSV AND PRINT BUTTONS
 // ========================================
 
 const reportActions = {
@@ -4043,6 +4550,29 @@ for (const [id, action] of Object.entries(reportActions)) {
         "click",
 
         reportAction(action)
+
+    );
+
+}
+
+
+// ========================================
+// ADVANCED REPORT CLICK EVENTS
+// ========================================
+
+for (const button of getAdvancedReportButtons()) {
+
+    button.disabled = true;
+
+    button.addEventListener(
+
+        "click",
+
+        () => {
+
+            handleAdvancedReport(button);
+
+        }
 
     );
 
@@ -4141,14 +4671,15 @@ window.addEventListener(
 
 console.log(
 
-    "Sirohi Goat Farm Analytics v1.1.0 initialized."
+    "Sirohi Goat Farm Analytics v1.2.0 initialized."
 
 );
 
 
 // ========================================
 // END OF ANALYTICS.JS
-// VERSION 1.1.0
-// PHASE 11 - STEP 11.7B
+// VERSION 1.2.0
+// PHASE 11 - STEP 11.8C
+// ADVANCED BUSINESS REPORT INTEGRATION
 // SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
