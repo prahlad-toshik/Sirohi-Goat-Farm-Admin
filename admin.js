@@ -1,8 +1,8 @@
 // ========================================
 // SIROHI GOAT FARM & BREEDING SETUP
 // ADMIN MANAGEMENT SYSTEM
-// VERSION 2.2.0
-// PHASE 11 - BUSINESS ANALYTICS SUPPORT
+// VERSION 2.3.0
+// PHASE 11 - BOOKING RECEIPT INTEGRATION
 // FILE: admin.js
 // ========================================
 
@@ -182,13 +182,9 @@ function escapeHTML(value) {
         char => ({
 
             "&": "&amp;",
-
             "<": "&lt;",
-
             ">": "&gt;",
-
             '"': "&quot;",
-
             "'": "&#39;"
 
         })[char]
@@ -312,6 +308,27 @@ function isActiveBooking(booking) {
     return ["Pending", "Confirmed"]
 
         .includes(booking.status);
+
+}
+
+
+// ========================================
+// DOCUMENT ID VALIDATION
+// ========================================
+
+function validDocumentId(value) {
+
+    return typeof value === "string"
+
+        && value.length > 0
+
+        && value.length <= 1500
+
+        && !value.includes("/")
+
+        && value !== "."
+
+        && value !== "..";
 
 }
 
@@ -661,6 +678,174 @@ function renderBookingTrackingBadge(booking) {
             }
 
         </span>
+
+    `;
+
+}
+
+
+// ========================================
+// RECEIPT URL GENERATOR
+// PHASE 11 - STEP 11.9D
+// ========================================
+
+function buildBookingReceiptURL(bookingId) {
+
+    if (!validDocumentId(bookingId)) {
+
+        return "";
+
+    }
+
+    try {
+
+        const url = new URL(
+
+            "./receipt.html",
+
+            window.location.href
+
+        );
+
+        if (url.origin !== window.location.origin) {
+
+            return "";
+
+        }
+
+        const params = new URLSearchParams();
+
+        params.set(
+
+            "bookingId",
+
+            bookingId
+
+        );
+
+        url.hash = params.toString();
+
+        return url.href;
+
+    } catch {
+
+        return "";
+
+    }
+
+}
+
+
+// ========================================
+// BOOKING RECEIPT BUTTON
+// AVAILABLE FOR ALL BOOKING STATUSES
+// ========================================
+
+function renderBookingReceiptButton(booking) {
+
+    const receiptURL =
+
+        buildBookingReceiptURL(booking.id);
+
+    const available =
+
+        isAdmin()
+
+        && bookingsLoaded
+
+        && navigator.onLine
+
+        && !processingBookings.has(booking.id)
+
+        && Boolean(receiptURL);
+
+    if (!available) {
+
+        return `
+
+            <button
+
+                type="button"
+
+                disabled
+
+                title="Wait for live booking records."
+
+                style="
+
+                    background:#f1f5f9;
+
+                    color:#64748b;
+
+                    border:1px solid #cbd5e1;
+
+                    padding:12px 18px;
+
+                    border-radius:8px;
+
+                    font-weight:700;
+
+                    cursor:not-allowed;
+
+                ">
+
+                🧾 View Receipt
+
+            </button>
+
+        `;
+
+    }
+
+    return `
+
+        <a
+
+            href="${escapeHTML(receiptURL)}"
+
+            target="_blank"
+
+            rel="noopener noreferrer"
+
+            class="booking-receipt-btn"
+
+            title="Open customer booking receipt"
+
+            style="
+
+                display:inline-flex;
+
+                align-items:center;
+
+                justify-content:center;
+
+                gap:6px;
+
+                background:#fffbeb;
+
+                color:#854d0e;
+
+                border:1px solid #d4af37;
+
+                padding:12px 18px;
+
+                border-radius:8px;
+
+                font-size:14px;
+
+                font-weight:700;
+
+                text-decoration:none;
+
+                cursor:pointer;
+
+                min-height:44px;
+
+            ">
+
+            🧾 View Receipt
+
+        </a>
 
     `;
 
@@ -1179,7 +1364,9 @@ function loadGoats() {
 
             goatsLoaded =
 
-                !snapshot.metadata.fromCache;
+                !snapshot.metadata.fromCache
+
+                && !snapshot.metadata.hasPendingWrites;
 
             updateDashboard();
 
@@ -2350,7 +2537,9 @@ function loadBookings() {
 
             bookingsLoaded =
 
-                !snapshot.metadata.fromCache;
+                !snapshot.metadata.fromCache
+
+                && !snapshot.metadata.hasPendingWrites;
 
             renderBookings();
 
@@ -2381,7 +2570,7 @@ function loadBookings() {
 
 // ========================================
 // DISPLAY BOOKINGS
-// PHASE 11 - COMPLETION DATE DISPLAY
+// PHASE 11 - RECEIPT INTEGRATION
 // ========================================
 
 function renderBookings() {
@@ -2461,6 +2650,8 @@ function renderBookings() {
             || !goatsLoaded
 
             || !bookingsLoaded
+
+            || !navigator.onLine
 
                 ? "disabled"
 
@@ -2615,7 +2806,13 @@ function renderBookings() {
 
                 <strong style="color:#dc2626;">
 
-                    ${money(balance)}
+                    ${booking.status === "Cancelled"
+
+                        ? "Not Applicable"
+
+                        : money(balance)
+
+                    }
 
                 </strong>
 
@@ -2623,7 +2820,13 @@ function renderBookings() {
 
             <p>
 
-                Payment Status:
+                ${booking.status === "Cancelled"
+
+                    ? "Recorded Payment Status:"
+
+                    : "Payment Status:"
+
+                }
 
                 <strong style="color:${paymentColor};">
 
@@ -2736,6 +2939,15 @@ function renderBookings() {
 
                 ` : ""}
 
+
+                <!-- =================================
+                     PROFESSIONAL BOOKING RECEIPT
+                     PHASE 11 - STEP 11.9D
+                ================================== -->
+
+                ${renderBookingReceiptButton(booking)}
+
+
                 ${validMobile(booking.customerPhone) ? `
 
                     <a
@@ -2779,6 +2991,8 @@ bindEvent("bookingList", "click", async event => {
 
     const status = button.dataset.status;
 
+    if (!validDocumentId(id)) return;
+
     if (processingBookings.has(id)) return;
 
     processingBookings.add(id);
@@ -2790,6 +3004,16 @@ bindEvent("bookingList", "click", async event => {
         requireAdmin();
 
         requireLoaded();
+
+        if (!navigator.onLine) {
+
+            throw new Error(
+
+                "A live internet connection is required."
+
+            );
+
+        }
 
         if (status === "Payment") {
 
@@ -3431,19 +3655,169 @@ async function updateBookingStatus(id, status) {
 
 
 // ========================================
+// RECEIPT CONNECTION STATE
+// PHASE 11 - STEP 11.9D
+// ========================================
+
+window.addEventListener("offline", () => {
+
+    if (!isAdmin()) return;
+
+    renderBookings();
+
+});
+
+window.addEventListener("online", () => {
+
+    if (!isAdmin()) return;
+
+    renderBookings();
+
+});
+
+
+// ========================================
+// RECEIPT LINK SECURITY CHECK
+// ========================================
+
+bindEvent("bookingList", "click", event => {
+
+    const link = event.target.closest(
+
+        "a.booking-receipt-btn"
+
+    );
+
+    if (!link) return;
+
+    if (
+
+        !isAdmin()
+
+        || !bookingsLoaded
+
+        || !navigator.onLine
+
+    ) {
+
+        event.preventDefault();
+
+        if (isAdmin()) {
+
+            showMessage(
+
+                "appMessage",
+
+                "Live booking records are required to open a receipt.",
+
+                true
+
+            );
+
+        }
+
+        return;
+
+    }
+
+    try {
+
+        const url = new URL(
+
+            link.href,
+
+            window.location.href
+
+        );
+
+        const receiptPage = new URL(
+
+            "./receipt.html",
+
+            window.location.href
+
+        );
+
+        const params = new URLSearchParams(
+
+            url.hash.slice(1)
+
+        );
+
+        const bookingId = params.get("bookingId");
+
+        if (
+
+            url.origin !== receiptPage.origin
+
+            || url.pathname !== receiptPage.pathname
+
+            || !validDocumentId(bookingId)
+
+            || processingBookings.has(bookingId)
+
+            || !bookings.some(
+
+                booking => booking.id === bookingId
+
+            )
+
+        ) {
+
+            event.preventDefault();
+
+            showMessage(
+
+                "appMessage",
+
+                "Receipt unavailable. Refresh the booking records.",
+
+                true
+
+            );
+
+        }
+
+    } catch {
+
+        event.preventDefault();
+
+        showMessage(
+
+            "appMessage",
+
+            "Invalid booking receipt link.",
+
+            true
+
+        );
+
+    }
+
+});
+
+
+// ========================================
 // INITIALIZATION COMPLETE
 // ========================================
 
 console.log(
 
-    "Sirohi Goat Farm Admin v2.2.0 initialized."
+    "Sirohi Goat Farm Admin v2.3.0 initialized."
+
+);
+
+console.log(
+
+    "Professional Booking Receipt Integration enabled."
 
 );
 
 
 // ========================================
 // END OF ADMIN.JS
-// VERSION 2.2.0
-// PHASE 11 - STEP 11.6A
+// VERSION 2.3.0
+// PHASE 11 - STEP 11.9D
+// BOOKING RECEIPT INTEGRATION
 // SIROHI GOAT FARM & BREEDING SETUP
 // ========================================
