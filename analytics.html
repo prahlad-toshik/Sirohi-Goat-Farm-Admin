@@ -27,7 +27,151 @@
     <style>
 
         [hidden] {
+
             display: none !important;
+
+        }
+
+        .report-category-heading {
+
+            color: #14532d;
+
+            font-size: 21px;
+
+            margin: 30px 0 8px;
+
+        }
+
+        .report-category-description {
+
+            color: #64748b;
+
+            font-size: 13px;
+
+            margin-bottom: 20px;
+
+        }
+
+        .report-scope-badge {
+
+            display: inline-flex;
+
+            align-items: center;
+
+            padding: 6px 10px;
+
+            border-radius: 20px;
+
+            background: #dcfce7;
+
+            color: #166534;
+
+            font-size: 11px;
+
+            font-weight: 700;
+
+            margin-bottom: 15px;
+
+        }
+
+        .report-scope-badge.current {
+
+            background: #fef3c7;
+
+            color: #92400e;
+
+        }
+
+        .report-scope-badge.advanced {
+
+            background: #ede9fe;
+
+            color: #6d28d9;
+
+        }
+
+        .report-export-card button:disabled {
+
+            opacity: 0.5;
+
+            cursor: not-allowed;
+
+        }
+
+        .export-information {
+
+            padding: 18px;
+
+            margin-bottom: 25px;
+
+            background: #f0fdf4;
+
+            border: 1px solid #bbf7d0;
+
+            border-left: 5px solid #14532d;
+
+            border-radius: 12px;
+
+        }
+
+        .export-information h3 {
+
+            color: #14532d;
+
+            margin-bottom: 8px;
+
+        }
+
+        .export-information p {
+
+            color: #475569;
+
+            font-size: 13px;
+
+            margin-bottom: 8px;
+
+        }
+
+        .export-information p:last-child {
+
+            margin-bottom: 0;
+
+        }
+
+        #advancedExportMessage {
+
+            font-size: 14px;
+
+            font-weight: 600;
+
+            padding: 12px;
+
+            border-radius: 8px;
+
+            overflow-wrap: anywhere;
+
+        }
+
+        #advancedExportMessage:empty {
+
+            display: none;
+
+        }
+
+        #advancedExportMessage.success {
+
+            background: #dcfce7;
+
+            color: #166534;
+
+        }
+
+        #advancedExportMessage.error {
+
+            background: #fee2e2;
+
+            color: #991b1b;
+
         }
 
     </style>
@@ -35,6 +179,7 @@
 </head>
 
 <body>
+
 
 <!-- ========================================
      AUTHENTICATION LOADING
@@ -74,8 +219,8 @@
 
         <p>
 
-            Please sign in to your farm
-            admin panel to access business reports.
+            Please sign in to your farm admin
+            panel to access business reports.
 
         </p>
 
@@ -126,49 +271,57 @@
     </header>
 
 
-    <!-- NAVIGATION -->
+    <!-- ========================================
+         NAVIGATION
+    ========================================= -->
 
     <nav class="analytics-navigation"
          aria-label="Analytics navigation">
 
         <button type="button"
                 class="active"
-                data-analytics-page="overviewPage">
+                data-analytics-page="overviewPage"
+                aria-pressed="true">
 
             📊 Overview
 
         </button>
 
         <button type="button"
-                data-analytics-page="salesPage">
+                data-analytics-page="salesPage"
+                aria-pressed="false">
 
             💰 Sales
 
         </button>
 
         <button type="button"
-                data-analytics-page="paymentsPage">
+                data-analytics-page="paymentsPage"
+                aria-pressed="false">
 
             💳 Payments
 
         </button>
 
         <button type="button"
-                data-analytics-page="inventoryPage">
+                data-analytics-page="inventoryPage"
+                aria-pressed="false">
 
             🐐 Inventory
 
         </button>
 
         <button type="button"
-                data-analytics-page="customersPage">
+                data-analytics-page="customersPage"
+                aria-pressed="false">
 
             👥 Customers
 
         </button>
 
         <button type="button"
-                data-analytics-page="reportsPage">
+                data-analytics-page="reportsPage"
+                aria-pressed="false">
 
             📋 Reports
 
@@ -176,6 +329,10 @@
 
     </nav>
 
+
+    <!-- ========================================
+         MAIN CONTAINER
+    ========================================= -->
 
     <main class="analytics-container">
 
@@ -231,8 +388,8 @@
 
             <p>
 
-                Fetching inventory, sales and
-                payment information.
+                Fetching inventory, sales
+                and payment information.
 
             </p>
 
@@ -267,13 +424,15 @@
         </section>
 
 
-        <!-- REPORT CONTENT -->
+        <!-- ========================================
+             ANALYTICS CONTENT
+        ========================================= -->
 
         <div id="analyticsContent" hidden>
 
 
             <!-- ========================================
-                 DATE FILTER
+                 REPORTING PERIOD
             ========================================= -->
 
             <section class="filter-panel">
@@ -282,7 +441,12 @@
 
                     <h2>📅 Reporting Period</h2>
 
-                    <p>Select a date range for reports.</p>
+                    <p>
+
+                        Standard periods apply automatically.
+                        Custom dates require Apply Filter.
+
+                    </p>
 
                 </div>
 
@@ -291,37 +455,53 @@
                     <div>
 
                         <label for="datePreset">
+
                             Select Period
+
                         </label>
 
                         <select id="datePreset">
 
                             <option value="all">
+
                                 All Time
+
                             </option>
 
                             <option value="today">
+
                                 Today
+
                             </option>
 
                             <option value="week">
+
                                 This Week
+
                             </option>
 
                             <option value="month">
+
                                 This Month
+
                             </option>
 
                             <option value="last-month">
+
                                 Last Month
+
                             </option>
 
                             <option value="year">
+
                                 This Year
+
                             </option>
 
                             <option value="custom">
+
                                 Custom Date Range
+
                             </option>
 
                         </select>
@@ -331,7 +511,9 @@
                     <div>
 
                         <label for="startDate">
+
                             Start Date
+
                         </label>
 
                         <input type="date"
@@ -342,7 +524,9 @@
                     <div>
 
                         <label for="endDate">
+
                             End Date
+
                         </label>
 
                         <input type="date"
@@ -402,20 +586,29 @@
                 </div>
 
 
-                <!-- FINANCIAL SUMMARY -->
+                <!-- FINANCIAL METRICS -->
 
                 <div class="metrics-grid">
 
+
                     <article class="metric-card green">
 
-                        <span>💰 Completed Sales Value</span>
+                        <span>
+
+                            💰 Completed Sales Value
+
+                        </span>
 
                         <strong id="totalSalesValue">
+
                             ₹0
+
                         </strong>
 
                         <small>
+
                             Completed booking value
+
                         </small>
 
                     </article>
@@ -423,14 +616,22 @@
 
                     <article class="metric-card blue">
 
-                        <span>💳 Payments Received</span>
+                        <span>
+
+                            💳 Payments Received
+
+                        </span>
 
                         <strong id="totalPaymentsReceived">
+
                             ₹0
+
                         </strong>
 
                         <small>
+
                             Recorded customer payments
+
                         </small>
 
                     </article>
@@ -438,14 +639,22 @@
 
                     <article class="metric-card orange">
 
-                        <span>⏳ Outstanding Payments</span>
+                        <span>
+
+                            ⏳ Outstanding Payments
+
+                        </span>
 
                         <strong id="totalOutstanding">
+
                             ₹0
+
                         </strong>
 
                         <small>
-                            Active unpaid balances
+
+                            Current unpaid booking balances
+
                         </small>
 
                     </article>
@@ -453,14 +662,22 @@
 
                     <article class="metric-card gold">
 
-                        <span>🐐 Current Stock Value</span>
+                        <span>
+
+                            🐐 Current Stock Value
+
+                        </span>
 
                         <strong id="availableStockValue">
+
                             ₹0
+
                         </strong>
 
                         <small>
+
                             Available goat inventory
+
                         </small>
 
                     </article>
@@ -468,14 +685,22 @@
 
                     <article class="metric-card green">
 
-                        <span>✅ Completed Sales</span>
+                        <span>
+
+                            ✅ Completed Sales
+
+                        </span>
 
                         <strong id="totalGoatsSold">
+
                             0
+
                         </strong>
 
                         <small>
+
                             Completed bookings
+
                         </small>
 
                     </article>
@@ -483,14 +708,22 @@
 
                     <article class="metric-card blue">
 
-                        <span>📈 Average Selling Price</span>
+                        <span>
+
+                            📈 Average Selling Price
+
+                        </span>
 
                         <strong id="averageSellingPrice">
-                            ₹0
+
+                            —
+
                         </strong>
 
                         <small>
+
                             Per completed booking
+
                         </small>
 
                     </article>
@@ -498,14 +731,22 @@
 
                     <article class="metric-card purple">
 
-                        <span>🎯 Booking Approval Rate</span>
+                        <span>
+
+                            🎯 Booking Approval Rate
+
+                        </span>
 
                         <strong id="conversionRate">
-                            0%
+
+                            —
+
                         </strong>
 
                         <small>
+
                             Approved online requests
+
                         </small>
 
                     </article>
@@ -513,14 +754,22 @@
 
                     <article class="metric-card red">
 
-                        <span>❌ Cancelled Bookings</span>
+                        <span>
+
+                            ❌ Cancelled Bookings
+
+                        </span>
 
                         <strong id="cancelledBookings">
+
                             0
+
                         </strong>
 
                         <small>
+
                             Cancelled booking records
+
                         </small>
 
                     </article>
@@ -528,7 +777,9 @@
                 </div>
 
 
-                <!-- OVERVIEW CHARTS -->
+                <!-- ========================================
+                     BUSINESS CHARTS
+                ========================================= -->
 
                 <div class="charts-grid">
 
@@ -539,9 +790,13 @@
                         <div class="chart-container">
 
                             <canvas
+
                                 id="monthlySalesChart"
-                                aria-label="Monthly sales value chart"
-                                role="img">
+
+                                role="img"
+
+                                aria-label="Monthly sales value chart">
+
                             </canvas>
 
                         </div>
@@ -556,9 +811,13 @@
                         <div class="chart-container">
 
                             <canvas
+
                                 id="inventoryChart"
-                                aria-label="Current inventory chart"
-                                role="img">
+
+                                role="img"
+
+                                aria-label="Current inventory chart">
+
                             </canvas>
 
                         </div>
@@ -573,9 +832,13 @@
                         <div class="chart-container">
 
                             <canvas
+
                                 id="paymentStatusChart"
-                                aria-label="Payment status chart"
-                                role="img">
+
+                                role="img"
+
+                                aria-label="Current payment status chart">
+
                             </canvas>
 
                         </div>
@@ -590,9 +853,13 @@
                         <div class="chart-container">
 
                             <canvas
+
                                 id="bookingStatusChart"
-                                aria-label="Booking status chart"
-                                role="img">
+
+                                role="img"
+
+                                aria-label="Booking status chart">
+
                             </canvas>
 
                         </div>
@@ -602,31 +869,41 @@
                 </div>
 
 
+                <!-- FINANCIAL INFORMATION -->
+
                 <div class="information-panel">
 
                     <h3>ℹ️ Financial Information</h3>
 
                     <p>
 
-                        Completed sales value, recorded
-                        payments and outstanding balances
-                        represent different financial metrics.
+                        Completed sales, recorded payments
+                        and outstanding balances represent
+                        different financial metrics.
 
                     </p>
 
                     <p>
 
-                        Inventory value reflects current stock
-                        and is not restricted by the selected
-                        historical reporting period.
+                        Current inventory and outstanding
+                        balances are independent of the
+                        selected historical date range.
 
                     </p>
 
                     <p>
 
-                        These reports do not calculate net profit,
-                        taxes, operating expenses or actual
-                        bank balances.
+                        Historical transactions without reliable
+                        dates cannot be assigned to a particular
+                        reporting period.
+
+                    </p>
+
+                    <p>
+
+                        These management reports do not calculate
+                        net profit, taxes, operating expenses
+                        or actual bank balances.
 
                     </p>
 
@@ -636,7 +913,7 @@
 
 
             <!-- ========================================
-                 SALES REPORT
+                 SALES ANALYTICS
             ========================================= -->
 
             <section id="salesPage"
@@ -656,6 +933,7 @@
 
                 </div>
 
+
                 <div class="metrics-grid">
 
                     <article class="metric-card green">
@@ -663,32 +941,41 @@
                         <span>Total Sales Value</span>
 
                         <strong id="salesReportTotal">
+
                             ₹0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card blue">
 
                         <span>Completed Sales</span>
 
                         <strong id="salesReportCount">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card gold">
 
                         <span>Average Sale Value</span>
 
                         <strong id="salesReportAverage">
-                            ₹0
+
+                            —
+
                         </strong>
 
                     </article>
 
                 </div>
+
 
                 <article class="report-panel">
 
@@ -715,11 +1002,16 @@
                                 <tr>
 
                                     <th>Booking ID</th>
-                                    <th>Date</th>
+
+                                    <th>Sale Date</th>
+
                                     <th>Goat</th>
+
                                     <th>Customer</th>
+
                                     <th>Sale Value</th>
-                                    <th>Received</th>
+
+                                    <th>Total Received</th>
 
                                 </tr>
 
@@ -730,7 +1022,9 @@
                                 <tr>
 
                                     <td colspan="6">
+
                                         No records loaded.
+
                                     </td>
 
                                 </tr>
@@ -747,7 +1041,7 @@
 
 
             <!-- ========================================
-                 PAYMENT REPORT
+                 PAYMENT ANALYTICS
             ========================================= -->
 
             <section id="paymentsPage"
@@ -767,6 +1061,7 @@
 
                 </div>
 
+
                 <div class="metrics-grid">
 
                     <article class="metric-card green">
@@ -774,41 +1069,54 @@
                         <span>Total Received</span>
 
                         <strong id="paymentReportReceived">
+
                             ₹0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card blue">
 
                         <span>Recorded Advances</span>
 
                         <strong id="paymentReportAdvance">
+
                             ₹0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card orange">
 
                         <span>Outstanding Balance</span>
 
                         <strong id="paymentReportBalance">
+
                             ₹0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card red">
 
                         <span>Cancelled Payment Review</span>
 
                         <strong id="cancelledPaymentAmount">
+
                             ₹0
+
                         </strong>
 
                         <small>
+
                             Refund reconciliation required
+
                         </small>
 
                     </article>
@@ -832,6 +1140,7 @@
 
                     </div>
 
+
                     <div class="table-responsive">
 
                         <table class="report-table">
@@ -841,11 +1150,17 @@
                                 <tr>
 
                                     <th>Booking ID</th>
+
                                     <th>Customer</th>
+
                                     <th>Goat</th>
+
                                     <th>Total</th>
-                                    <th>Received</th>
-                                    <th>Balance</th>
+
+                                    <th>Total Received</th>
+
+                                    <th>Current Balance</th>
+
                                     <th>Payment Status</th>
 
                                 </tr>
@@ -857,7 +1172,9 @@
                                 <tr>
 
                                     <td colspan="7">
+
                                         No records loaded.
+
                                     </td>
 
                                 </tr>
@@ -869,6 +1186,31 @@
                     </div>
 
                 </article>
+
+
+                <div class="information-panel">
+
+                    <h3>Payment Reporting Policy</h3>
+
+                    <p>
+
+                        The payment table displays cumulative
+                        recorded payments and current balances.
+
+                        The selected reporting period applies
+                        to dated payment totals.
+
+                    </p>
+
+                    <p>
+
+                        Cancelled booking payments are
+                        reported separately because refund
+                        settlements require reconciliation.
+
+                    </p>
+
+                </div>
 
             </section>
 
@@ -894,6 +1236,7 @@
 
                 </div>
 
+
                 <div class="metrics-grid">
 
                     <article class="metric-card blue">
@@ -901,57 +1244,74 @@
                         <span>Total Goats</span>
 
                         <strong id="inventoryTotal">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card green">
 
                         <span>Available</span>
 
                         <strong id="inventoryAvailable">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card orange">
 
                         <span>Booked</span>
 
                         <strong id="inventoryBooked">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card red">
 
                         <span>Sold</span>
 
                         <strong id="inventorySold">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card gold">
 
                         <span>Male Goats</span>
 
                         <strong id="inventoryMale">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card purple">
 
                         <span>Female Goats</span>
 
                         <strong id="inventoryFemale">
+
                             0
+
                         </strong>
 
                     </article>
@@ -975,6 +1335,7 @@
 
                     </div>
 
+
                     <div class="table-responsive">
 
                         <table class="report-table">
@@ -984,11 +1345,17 @@
                                 <tr>
 
                                     <th>Goat Name</th>
+
                                     <th>Breed</th>
+
                                     <th>Gender</th>
+
                                     <th>Age</th>
+
                                     <th>Weight</th>
+
                                     <th>Price</th>
+
                                     <th>Status</th>
 
                                 </tr>
@@ -1000,7 +1367,9 @@
                                 <tr>
 
                                     <td colspan="7">
+
                                         No records loaded.
+
                                     </td>
 
                                 </tr>
@@ -1037,6 +1406,7 @@
 
                 </div>
 
+
                 <div class="metrics-grid">
 
                     <article class="metric-card blue">
@@ -1044,27 +1414,35 @@
                         <span>Unique Customers</span>
 
                         <strong id="totalCustomers">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card orange">
 
                         <span>Customers With Balance</span>
 
                         <strong id="customersWithBalance">
+
                             0
+
                         </strong>
 
                     </article>
+
 
                     <article class="metric-card red">
 
                         <span>Outstanding Payments</span>
 
                         <strong id="customerOutstanding">
+
                             ₹0
+
                         </strong>
 
                     </article>
@@ -1088,6 +1466,7 @@
 
                     </div>
 
+
                     <div class="search-panel">
 
                         <input type="search"
@@ -1096,6 +1475,7 @@
                                placeholder="Search customer or mobile number...">
 
                     </div>
+
 
                     <div class="table-responsive">
 
@@ -1106,10 +1486,14 @@
                                 <tr>
 
                                     <th>Customer</th>
+
                                     <th>Mobile</th>
-                                    <th>Bookings</th>
-                                    <th>Received</th>
-                                    <th>Outstanding</th>
+
+                                    <th>Total Bookings</th>
+
+                                    <th>Received in Period</th>
+
+                                    <th>Current Outstanding</th>
 
                                 </tr>
 
@@ -1120,7 +1504,9 @@
                                 <tr>
 
                                     <td colspan="5">
+
                                         No records loaded.
+
                                     </td>
 
                                 </tr>
@@ -1137,7 +1523,8 @@
 
 
             <!-- ========================================
-                 REPORTS AND EXPORT
+                 BUSINESS REPORTS
+                 VERSION 1.2.0
             ========================================= -->
 
             <section id="reportsPage"
@@ -1150,24 +1537,84 @@
 
                     <p>
 
-                        Generate and export your farm
-                        business records.
+                        Download financial, inventory
+                        and customer reports for your farm.
 
                     </p>
 
                 </div>
 
 
+                <!-- EXPORT INFORMATION -->
+
+                <div class="export-information">
+
+                    <h3>📥 Report Export Information</h3>
+
+                    <p>
+
+                        Reports are exported as UTF-8 CSV files
+                        compatible with Microsoft Excel,
+                        Apple Numbers and Google Sheets.
+
+                    </p>
+
+                    <p>
+
+                        Date-based reports follow the
+                        applied reporting period.
+
+                    </p>
+
+                    <p>
+
+                        Inventory and outstanding payment
+                        reports represent current records.
+
+                    </p>
+
+                </div>
+
+
+                <!-- ========================================
+                     STANDARD REPORTS
+                ========================================= -->
+
+                <h2 class="report-category-heading">
+
+                    📊 Standard Business Reports
+
+                </h2>
+
+                <p class="report-category-description">
+
+                    Essential financial and farm management reports.
+
+                </p>
+
+
                 <div class="reports-grid">
+
+
+                    <!-- SALES REPORT -->
 
                     <article class="report-export-card">
 
                         <div class="report-icon">💰</div>
 
+                        <span class="report-scope-badge">
+
+                            Selected Period
+
+                        </span>
+
                         <h2>Sales Report</h2>
 
                         <p>
-                            Completed booking and sales records.
+
+                            Completed sales, customer details,
+                            sale values and recorded receipts.
+
                         </p>
 
                         <button type="button"
@@ -1181,14 +1628,26 @@
                     </article>
 
 
+                    <!-- PAYMENT REPORT -->
+
                     <article class="report-export-card">
 
                         <div class="report-icon">💳</div>
 
+                        <span class="report-scope-badge">
+
+                            Period + Current Balances
+
+                        </span>
+
                         <h2>Payment Report</h2>
 
                         <p>
-                            Received payments and balances.
+
+                            Advances, recorded payments,
+                            transaction quality and
+                            outstanding balances.
+
                         </p>
 
                         <button type="button"
@@ -1202,14 +1661,25 @@
                     </article>
 
 
+                    <!-- INVENTORY REPORT -->
+
                     <article class="report-export-card">
 
                         <div class="report-icon">🐐</div>
 
+                        <span class="report-scope-badge current">
+
+                            Current Inventory
+
+                        </span>
+
                         <h2>Inventory Report</h2>
 
                         <p>
-                            Current goat inventory details.
+
+                            Goat names, breeds, gender,
+                            age, weight, price and status.
+
                         </p>
 
                         <button type="button"
@@ -1223,14 +1693,25 @@
                     </article>
 
 
+                    <!-- CUSTOMER REPORT -->
+
                     <article class="report-export-card">
 
                         <div class="report-icon">👥</div>
 
+                        <span class="report-scope-badge">
+
+                            Period + Current Accounts
+
+                        </span>
+
                         <h2>Customer Report</h2>
 
                         <p>
-                            Customer accounts and balances.
+
+                            Customer details, booking counts,
+                            recorded receipts and balances.
+
                         </p>
 
                         <button type="button"
@@ -1244,14 +1725,25 @@
                     </article>
 
 
+                    <!-- BUSINESS SUMMARY -->
+
                     <article class="report-export-card">
 
                         <div class="report-icon">📊</div>
 
+                        <span class="report-scope-badge">
+
+                            Business Overview
+
+                        </span>
+
                         <h2>Business Summary</h2>
 
                         <p>
-                            Consolidated business performance.
+
+                            Consolidated financial metrics,
+                            stock value and reporting notes.
+
                         </p>
 
                         <button type="button"
@@ -1264,15 +1756,215 @@
 
                     </article>
 
+                </div>
+
+
+                <!-- ========================================
+                     ADVANCED BUSINESS REPORTS
+                     PHASE 11 - STEP 11.8B
+                ========================================= -->
+
+                <h2 class="report-category-heading">
+
+                    📈 Advanced Business Reports
+
+                </h2>
+
+                <p class="report-category-description">
+
+                    Detailed reports for financial review,
+                    customer management and business planning.
+
+                </p>
+
+
+                <p id="advancedExportMessage"
+                   role="status"
+                   aria-live="polite"></p>
+
+
+                <div class="reports-grid">
+
+
+                    <!-- MONTHLY SALES SUMMARY -->
+
+                    <article class="report-export-card">
+
+                        <div class="report-icon">📈</div>
+
+                        <span class="report-scope-badge advanced">
+
+                            Monthly Performance
+
+                        </span>
+
+                        <h2>Monthly Sales Summary</h2>
+
+                        <p>
+
+                            Month-wise completed sales,
+                            average sale values and
+                            cumulative payments against sales.
+
+                        </p>
+
+                        <button type="button"
+                                id="downloadMonthlySalesReport"
+                                data-advanced-report="monthlySales"
+                                class="primary-btn"
+                                disabled>
+
+                            📥 Export Monthly Sales
+
+                        </button>
+
+                    </article>
+
+
+                    <!-- OUTSTANDING PAYMENTS -->
+
+                    <article class="report-export-card">
+
+                        <div class="report-icon">⏳</div>
+
+                        <span class="report-scope-badge current">
+
+                            Current Balances
+
+                        </span>
+
+                        <h2>Outstanding Payments</h2>
+
+                        <p>
+
+                            Customers with unpaid balances,
+                            contact details, booking values
+                            and payment status.
+
+                        </p>
+
+                        <button type="button"
+                                id="downloadOutstandingReport"
+                                data-advanced-report="outstanding"
+                                class="primary-btn"
+                                disabled>
+
+                            📥 Export Outstanding
+
+                        </button>
+
+                    </article>
+
+
+                    <!-- CANCELLATION REPORT -->
+
+                    <article class="report-export-card">
+
+                        <div class="report-icon">❌</div>
+
+                        <span class="report-scope-badge advanced">
+
+                            Cancellation Review
+
+                        </span>
+
+                        <h2>Cancellation Report</h2>
+
+                        <p>
+
+                            Cancelled bookings, recorded
+                            cancellation dates and payments
+                            requiring refund reconciliation.
+
+                        </p>
+
+                        <button type="button"
+                                id="downloadCancellationReport"
+                                data-advanced-report="cancellations"
+                                class="primary-btn"
+                                disabled>
+
+                            📥 Export Cancellations
+
+                        </button>
+
+                    </article>
+
+
+                    <!-- BOOKING HISTORY -->
+
+                    <article class="report-export-card">
+
+                        <div class="report-icon">📚</div>
+
+                        <span class="report-scope-badge advanced">
+
+                            Booking Lifecycle
+
+                        </span>
+
+                        <h2>Booking History</h2>
+
+                        <p>
+
+                            Manual and online bookings,
+                            customer information, payment
+                            details and lifecycle timestamps.
+
+                        </p>
+
+                        <button type="button"
+                                id="downloadBookingHistory"
+                                data-advanced-report="bookingHistory"
+                                class="primary-btn"
+                                disabled>
+
+                            📥 Export Booking History
+
+                        </button>
+
+                    </article>
+
+                </div>
+
+
+                <!-- ========================================
+                     PRINTABLE REPORTS
+                ========================================= -->
+
+                <h2 class="report-category-heading">
+
+                    🖨️ Printable Reports
+
+                </h2>
+
+                <p class="report-category-description">
+
+                    Print or save your business overview
+                    using the browser print facility.
+
+                </p>
+
+
+                <div class="reports-grid">
 
                     <article class="report-export-card">
 
                         <div class="report-icon">🖨️</div>
 
-                        <h2>Printable Report</h2>
+                        <span class="report-scope-badge">
+
+                            Business Overview
+
+                        </span>
+
+                        <h2>Printable Business Report</h2>
 
                         <p>
-                            Print the business overview.
+
+                            Print your current financial
+                            overview, charts and reporting notes.
+
                         </p>
 
                         <button type="button"
@@ -1288,17 +1980,60 @@
                 </div>
 
 
+                <!-- ========================================
+                     REPORT SECURITY
+                ========================================= -->
+
                 <div class="security-panel">
 
                     <h3>🔒 Report Security</h3>
 
                     <p>
 
-                        Exported customer reports may contain
-                        confidential business and contact details.
+                        Downloaded reports may contain confidential
+                        customer information, mobile numbers,
+                        financial records and business details.
 
-                        Store downloaded files securely and
-                        share them only with authorized persons.
+                        Store reports securely and share them
+                        only with authorized persons.
+
+                    </p>
+
+                </div>
+
+
+                <div class="information-panel">
+
+                    <h3>ℹ️ Financial Reporting Limitations</h3>
+
+                    <p>
+
+                        Historical sales and payments without
+                        reliable dates cannot be assigned to
+                        a particular month.
+
+                    </p>
+
+                    <p>
+
+                        Monthly sales summaries contain cumulative
+                        receipts against completed sales, not
+                        necessarily cash received during that month.
+
+                    </p>
+
+                    <p>
+
+                        Cancelled booking payment records do not
+                        represent verified outstanding refunds.
+
+                    </p>
+
+                    <p>
+
+                        These reports are intended for internal
+                        farm management and are not audited
+                        financial statements or tax invoices.
 
                     </p>
 
@@ -1345,7 +2080,7 @@
 
         <p class="version">
 
-            Analytics Version 1.0.0 | Phase 11
+            Analytics Interface v1.2.0 | Phase 11
 
         </p>
 
@@ -1367,21 +2102,27 @@
     } catch (error) {
 
         console.error(
+
             "Analytics initialization failed:",
+
             error
+
         );
 
         const loading =
+
             document.getElementById("authLoading");
 
         if (loading) {
 
             const card =
+
                 loading.querySelector(".loading-card");
 
             if (card) {
 
                 card.textContent =
+
                     "Analytics module is unavailable. Please verify deployment and try again.";
 
             }
@@ -1392,10 +2133,12 @@
 
 </script>
 
+
 <!-- ========================================
      END OF ANALYTICS.HTML
-     VERSION 1.0.0
-     PHASE 11 - STEP 11.2
+     VERSION 1.2.0
+     PHASE 11 - STEP 11.8B
+     SIROHI GOAT FARM & BREEDING SETUP
 ========================================= -->
 
 </body>
