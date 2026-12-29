@@ -47,7 +47,7 @@ const FARM = Object.freeze({
 
     receiptPrefix: "SGF",
 
-    logoURL: "",
+    logoURL: "./farm-logo.png",
 
     showGoatImage: false,
 
