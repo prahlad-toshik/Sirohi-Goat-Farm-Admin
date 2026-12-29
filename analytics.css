@@ -1,8 +1,8 @@
 /* ========================================
    SIROHI GOAT FARM & BREEDING SETUP
    BUSINESS ANALYTICS DASHBOARD
-   VERSION 1.0.0
-   PHASE 11 - STEP 11.3
+   VERSION 1.1.0
+   PHASE 11 - STEP 11.7C
    FILE: analytics.css
 ======================================== */
 
@@ -45,7 +45,9 @@
    GLOBAL RESET
 ======================================== */
 
-* {
+*,
+*::before,
+*::after {
 
     box-sizing: border-box;
 
@@ -54,6 +56,8 @@
 html {
 
     scroll-behavior: smooth;
+
+    -webkit-text-size-adjust: 100%;
 
 }
 
@@ -297,7 +301,19 @@ select:focus-visible {
 
 #analyticsApp {
 
+    width: 100%;
+
+    min-width: 0;
+
     min-height: 100vh;
+
+}
+
+#analyticsContent {
+
+    width: 100%;
+
+    min-width: 0;
 
 }
 
@@ -340,6 +356,8 @@ select:focus-visible {
 
     align-items: center;
 
+    min-width: 0;
+
     gap: 16px;
 
 }
@@ -379,6 +397,8 @@ select:focus-visible {
     align-items: center;
 
     justify-content: center;
+
+    flex-shrink: 0;
 
     background: rgba(255, 255, 255, 0.12);
 
@@ -444,6 +464,8 @@ select:focus-visible {
 
     border-radius: 10px;
 
+    min-height: 44px;
+
     padding: 12px 20px;
 
     background: #e8f1eb;
@@ -451,6 +473,8 @@ select:focus-visible {
     color: var(--primary-dark);
 
     font-weight: 700;
+
+    white-space: nowrap;
 
     transition:
         background 0.2s ease,
@@ -481,6 +505,8 @@ select:focus-visible {
 
     width: 100%;
 
+    min-width: 0;
+
     max-width: 1500px;
 
     min-height: 65vh;
@@ -492,6 +518,8 @@ select:focus-visible {
 }
 
 .analytics-page {
+
+    min-width: 0;
 
     animation: analytics-fade 0.25s ease;
 
@@ -610,6 +638,12 @@ select:focus-visible {
 
 #analyticsMessage {
 
+    padding: 12px 15px;
+
+    border-radius: 8px;
+
+    background: #f0fdf4;
+
     color: var(--primary);
 
     font-weight: 600;
@@ -626,11 +660,15 @@ select:focus-visible {
 
 #analyticsMessage.error {
 
+    background: #fef2f2;
+
     color: var(--red);
 
 }
 
 #analyticsMessage.success {
+
+    background: #f0fdf4;
 
     color: var(--green);
 
@@ -653,6 +691,8 @@ select:focus-visible {
     gap: 7px;
 
     min-height: 44px;
+
+    max-width: 100%;
 
     padding: 11px 18px;
 
@@ -740,6 +780,8 @@ select:focus-visible {
 
     color: var(--muted);
 
+    overflow-wrap: anywhere;
+
 }
 
 .empty-icon {
@@ -753,9 +795,14 @@ select:focus-visible {
 
 /* ========================================
    DATE FILTER PANEL
+   VERSION 1.1.0 - IPAD FIX
 ======================================== */
 
 .filter-panel {
+
+    width: 100%;
+
+    min-width: 0;
 
     background: var(--surface);
 
@@ -789,8 +836,19 @@ select:focus-visible {
 
     display: grid;
 
+    width: 100%;
+
+    min-width: 0;
+
     grid-template-columns:
-        repeat(3, minmax(0, 1fr));
+
+        minmax(0, 1fr)
+
+        minmax(0, 1fr)
+
+        minmax(0, 1fr);
+
+    align-items: start;
 
     gap: 18px;
 
@@ -800,7 +858,11 @@ select:focus-visible {
 
 .filter-grid > div {
 
+    width: 100%;
+
     min-width: 0;
+
+    max-width: 100%;
 
 }
 
@@ -815,6 +877,23 @@ select:focus-visible {
     font-weight: 700;
 
     margin-bottom: 7px;
+
+}
+
+.filter-grid input,
+.filter-grid select {
+
+    display: block;
+
+    width: 100%;
+
+    min-width: 0 !important;
+
+    max-width: 100% !important;
+
+    box-sizing: border-box;
+
+    margin: 0;
 
 }
 
@@ -846,6 +925,8 @@ select:focus-visible {
 
     font-weight: 700;
 
+    overflow-wrap: anywhere;
+
 }
 
 
@@ -860,7 +941,11 @@ select {
 
     min-width: 0;
 
-    min-height: 46px;
+    max-width: 100%;
+
+    height: 48px;
+
+    min-height: 48px;
 
     padding: 11px 13px;
 
@@ -896,6 +981,75 @@ select:disabled {
     color: var(--muted);
 
     cursor: not-allowed;
+
+    opacity: 1;
+
+    -webkit-text-fill-color: var(--muted);
+
+}
+
+
+/* ========================================
+   SAFARI AND IPAD DATE INPUT FIX
+======================================== */
+
+input[type="date"] {
+
+    display: block;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    max-width: 100% !important;
+
+    height: 48px;
+
+    min-height: 48px;
+
+    margin: 0;
+
+    padding: 10px 12px;
+
+    box-sizing: border-box;
+
+    -webkit-appearance: none;
+
+    appearance: none;
+
+    text-align: left;
+
+    font-size: 16px;
+
+}
+
+input[type="date"]::-webkit-date-and-time-value {
+
+    min-width: 0;
+
+    margin: 0;
+
+    text-align: left;
+
+}
+
+input[type="date"]::-webkit-datetime-edit {
+
+    min-width: 0;
+
+    padding: 0;
+
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+
+    cursor: pointer;
+
+}
+
+input[type="date"]:disabled {
+
+    opacity: 1;
 
 }
 
@@ -981,6 +1135,8 @@ select:disabled {
     font-size: 13px;
 
     line-height: 1.5;
+
+    overflow-wrap: anywhere;
 
 }
 
@@ -1106,6 +1262,8 @@ select:disabled {
 
 .chart-card {
 
+    width: 100%;
+
     min-width: 0;
 
     padding: 22px;
@@ -1126,6 +1284,8 @@ select:disabled {
 
     margin-bottom: 20px;
 
+    overflow-wrap: anywhere;
+
 }
 
 .chart-container {
@@ -1133,6 +1293,8 @@ select:disabled {
     position: relative;
 
     width: 100%;
+
+    min-width: 0;
 
     height: 300px;
 
@@ -1148,9 +1310,23 @@ select:disabled {
 
 }
 
+#monthlyChartNote {
+
+    font-size: 12px;
+
+    color: var(--muted);
+
+    line-height: 1.6;
+
+    margin-top: 15px;
+
+    margin-bottom: 0;
+
+}
+
 
 /* ========================================
-   INFORMATION PANEL
+   INFORMATION PANELS
 ======================================== */
 
 .information-panel {
@@ -1185,6 +1361,8 @@ select:disabled {
 
     margin-bottom: 10px;
 
+    overflow-wrap: anywhere;
+
 }
 
 .information-panel p:last-child {
@@ -1195,10 +1373,67 @@ select:disabled {
 
 
 /* ========================================
+   FINANCIAL DATA QUALITY PANEL
+======================================== */
+
+#dataQualityPanel {
+
+    background: #fffbeb;
+
+    border: 1px solid #fde68a;
+
+    border-left: 5px solid #d97706;
+
+    border-radius: 12px;
+
+    padding: 22px;
+
+    margin-top: 25px;
+
+}
+
+#dataQualityPanel h3 {
+
+    color: #92400e;
+
+    font-size: 18px;
+
+    margin-bottom: 15px;
+
+}
+
+#dataQualityPanel p {
+
+    color: #78350f;
+
+    font-size: 13px;
+
+    line-height: 1.7;
+
+    padding: 8px 0;
+
+    border-bottom: 1px solid #fef3c7;
+
+    overflow-wrap: anywhere;
+
+}
+
+#dataQualityPanel p:last-child {
+
+    border-bottom: none;
+
+    margin-bottom: 0 !important;
+
+}
+
+
+/* ========================================
    REPORT PANELS
 ======================================== */
 
 .report-panel {
+
+    width: 100%;
 
     min-width: 0;
 
@@ -1238,6 +1473,8 @@ select:disabled {
 
     font-size: 19px;
 
+    overflow-wrap: anywhere;
+
 }
 
 
@@ -1265,6 +1502,10 @@ select:disabled {
 .table-responsive {
 
     width: 100%;
+
+    min-width: 0;
+
+    max-width: 100%;
 
     overflow-x: auto;
 
@@ -1353,7 +1594,6 @@ select:disabled {
 
 /* ========================================
    STATUS BADGES
-   FOR ANALYTICS.JS INTEGRATION
 ======================================== */
 
 .status-badge {
@@ -1417,12 +1657,19 @@ select:disabled {
 .status-badge.cancelled,
 .status-badge.rejected,
 .status-badge.unpaid,
-.status-badge.sold,
 .status-badge.error {
 
     background: #fee2e2;
 
     color: #991b1b;
+
+}
+
+.status-badge.sold {
+
+    background: #e2e8f0;
+
+    color: #334155;
 
 }
 
@@ -1588,6 +1835,8 @@ select:disabled {
 
     font-size: 13px;
 
+    overflow-wrap: anywhere;
+
 }
 
 
@@ -1682,7 +1931,50 @@ select:disabled {
 
 
 /* ========================================
-   IPAD AND TABLET RESPONSIVE
+   IPAD RESPONSIVE
+   TWO-COLUMN DATE FILTER
+======================================== */
+
+@media (max-width: 1000px) {
+
+    .filter-grid {
+
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
+
+        gap: 16px;
+
+    }
+
+    .filter-grid > div:first-child {
+
+        grid-column: 1 / -1;
+
+    }
+
+    .filter-grid > div {
+
+        min-width: 0;
+
+        max-width: 100%;
+
+    }
+
+    .filter-grid input[type="date"] {
+
+        width: 100% !important;
+
+        min-width: 0 !important;
+
+        max-width: 100% !important;
+
+    }
+
+}
+
+
+/* ========================================
+   TABLET RESPONSIVE
 ======================================== */
 
 @media (max-width: 900px) {
@@ -1835,7 +2127,7 @@ select:disabled {
 
     .connection-toolbar .secondary-btn {
 
-        min-height: 36px;
+        min-height: 40px;
 
         padding: 8px 12px;
 
@@ -1851,9 +2143,15 @@ select:disabled {
 
     .filter-grid {
 
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
 
         gap: 12px;
+
+    }
+
+    .filter-grid > div:first-child {
+
+        grid-column: auto;
 
     }
 
@@ -1861,7 +2159,8 @@ select:disabled {
 
         display: grid;
 
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
 
     }
 
@@ -1913,7 +2212,8 @@ select:disabled {
 
     .charts-grid {
 
-        grid-template-columns: 1fr;
+        grid-template-columns:
+            minmax(0, 1fr);
 
         gap: 15px;
 
@@ -1933,7 +2233,8 @@ select:disabled {
 
     .reports-grid {
 
-        grid-template-columns: 1fr;
+        grid-template-columns:
+            minmax(0, 1fr);
 
         gap: 15px;
 
@@ -1965,7 +2266,8 @@ select:disabled {
     }
 
     .information-panel,
-    .security-panel {
+    .security-panel,
+    #dataQualityPanel {
 
         padding: 15px;
 
@@ -2045,7 +2347,7 @@ select:disabled {
 
 
 /* ========================================
-   PRINTABLE REPORT STYLES
+   PRINTABLE BUSINESS REPORT
 ======================================== */
 
 @media print {
@@ -2076,6 +2378,7 @@ select:disabled {
     .search-panel,
     .primary-btn,
     .secondary-btn,
+    #analyticsMessage,
     .analytics-footer a {
 
         display: none !important;
@@ -2156,7 +2459,8 @@ select:disabled {
 
     .charts-grid {
 
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns:
+            repeat(2, minmax(0, 1fr));
 
         gap: 10px;
 
@@ -2242,11 +2546,12 @@ select:disabled {
     }
 
     .information-panel,
-    .security-panel {
-
-        break-inside: avoid;
+    .security-panel,
+    #dataQualityPanel {
 
         box-shadow: none;
+
+        background: white;
 
     }
 
@@ -2285,7 +2590,7 @@ select:disabled {
 
 /* ========================================
    END OF ANALYTICS.CSS
-   VERSION 1.0.0
-   PHASE 11 - STEP 11.3
+   VERSION 1.1.0
+   PHASE 11 - STEP 11.7C
    SIROHI GOAT FARM & BREEDING SETUP
 ======================================== */
